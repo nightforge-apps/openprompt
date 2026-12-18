@@ -92,7 +92,7 @@ fn main() {
     }
 
     let store = Store::new(args.value("state"), test);
-    // dev: --demo=1, --model=claude, --version=..., --menu=model, --action=ai|reply|update set up the page for testing
+    // dev: --demo=1, --model=claude, --version=..., --menu=model, --action=ai|reply|update|update-now set up the page for testing
     let query = ["demo", "model", "version", "menu", "action"]
         .iter()
         .filter_map(|k| args.value(k).map(|v| format!("{k}={}", encode(&v))))

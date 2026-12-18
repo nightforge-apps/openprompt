@@ -948,7 +948,7 @@
     upd.info = r.available ? r : null;
     if (!upd.info || upd.later === r.version) return;
     renderUpdate({ title: 'Update available', sub: `OpenPrompt ${r.version} is ready to install.`, button: 'Update' });
-    if (params.get('action') === 'update') installUpdate(); // dev
+    if (params.get('action') === 'update-now') installUpdate(); // dev: --action=update shows the card, update-now installs
   }
   async function installUpdate() {
     if (upd.busy || !upd.info) return;
@@ -1097,7 +1097,7 @@
   initAi().then(() => { update(); scheduleTranslate(0); if (params.get('action') === 'ai') runAi(); });
   if (moving) api.store.saveNow(snapshot()).then((ok) => { if (ok) localStorage.setItem(MOVED, '1'); });
   if (params.get('action') === 'reply') startReply(); // dev: open the Reply box (for screenshots)
-  if (api.updates.autoCheck || params.get('action') === 'update') {
+  if (api.updates.autoCheck || /^update/.test(params.get('action') || '')) {
     setTimeout(checkUpdate, 4000);
     setInterval(checkUpdate, 12 * 3600 * 1000);
   }
