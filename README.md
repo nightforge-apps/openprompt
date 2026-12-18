@@ -33,7 +33,7 @@ To remove it, go to Settings → Apps → Installed apps → OpenPrompt → Unin
 - **Detail level:** Lean, Balanced or Thorough.
 - **Reply to an AI:** when Claude, ChatGPT or an agent answers with questions, click **Reply** and paste its whole message (or paste it in the main box and click **Reply to it**). OpenPrompt lists the questions it asked. Type your answers, by number if you like (`1 b 2 yes`), plus anything else (`also use warm colors`), and you get a clear reply that answers each question. "Option B", "the second one" and similar become the option's name, and unanswered questions are marked. Tick **Include its message** to take the conversation to a new chat or a different AI.
 - **Settings** (the gear at the bottom left, or Ctrl+,):
-  - **General:** detail level, missing-info placeholders, "ask me questions first", starting a new prompt after copying, saving Recents (or not) and clearing them.
+  - **General:** the interface language (English or ქართული; the prompts it writes stay in English), detail level, missing-info placeholders, "ask me questions first", starting a new prompt after copying, saving Recents (or not) and clearing them.
   - **Visual:** System, Light or Dark mode, an accent colour, text size (90–125%), the font of the finished prompt, reduced motion, and whether highlights and typo marks show while you type.
   - **About:** the version, automatic update checks and **Check now**, the GitHub page, and **Donate me**.
 - **Recents**: every prompt you write is kept, with its model, version and any helper-AI result. They are saved in `.openprompt\state.json` in your home folder (with your settings), so they are the same however the app is opened.
@@ -106,6 +106,8 @@ It builds the installer, signs it with the update key (`~/.tauri/openprompt-upda
 - `src/logos.js`: the brand logos, from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). Each logo is a trademark of its owner, shown only to identify the product a prompt is for.
 - `src/engine.js`: the offline rewrite engine
 - `src/index.html`, `src/styles.css`, `src/renderer.js`: the interface
+- `src/i18n.js`: the Georgian interface text
+- `src/fonts/`: [FiraGO](https://github.com/bBoxType/FiraGO) by bBox Type, the Georgian interface font (unmodified, [SIL Open Font License 1.1](src/fonts/FiraGO-OFL.txt))
 
 ## License
 

@@ -4,6 +4,8 @@
   const { GROUPS, MODELS, byId, iconSvg, guide, versionOf } = OpenPromptModels;
   const $ = (id) => document.getElementById(id);
   const api = window.openprompt;
+  // Interface text in English or Georgian (i18n.js); the prompts themselves are always English.
+  const { t: tx, plural, tMsg } = window.OpenPromptI18n;
 
   const el = {
     column: $('column'), input: $('input'), mirror: $('mirror'), found: $('found'), suggest: $('suggest'),
@@ -68,6 +70,7 @@
   const SETTINGS = {
     theme: 'system', accent: 'neutral', scale: 1, promptFont: 'mono', reduceMotion: false,
     highlights: true, typos: true, newAfterCopy: false, keepRecents: true, autoUpdate: true,
+    language: window.OpenPromptI18n.systemLanguage(),
   };
   state.settings = { ...SETTINGS };
   if (saved.settings && typeof saved.settings === 'object') {
@@ -150,7 +153,7 @@
     onOpen() { menuGroup = byId(state.model).group; renderModelMenu(); focusModel(state.model); },
   });
   function renderModelMenu() {
-    modelTabs.innerHTML = GROUPS.map((g) => `<button role="tab" data-group="${g.id}" aria-selected="${g.id === menuGroup}">${esc(TAB_NAMES[g.id] || g.name)}</button>`).join('');
+    modelTabs.innerHTML = GROUPS.map((g) => `<button role="tab" data-group="${g.id}" aria-selected="${g.id === menuGroup}">${esc(tx(TAB_NAMES[g.id] || g.name))}</button>`).join('');
     modelGrid.innerHTML = MODELS.filter((m) => m.group === menuGroup).map((m) =>
       `<button class="model-item" role="option" data-id="${m.id}" aria-selected="${m.id === state.model}">${iconSvg(m, 28)}<span class="dd-item-text">${esc(m.name)}<small>${esc(m.maker)}</small></span>${CHECK}</button>`).join('');
   }
@@ -203,7 +206,7 @@
       const m = byId(state.model);
       const cur = curVersion();
       const chatty = m.group === 'chat' || m.group === 'agent';
-      versionList.innerHTML = (m.versions || []).map((x) => `<button class="dd-item" role="option" data-id="${x.id}" aria-selected="${!!cur && x.id === cur.id}"><span class="dd-item-text">${esc(x.name)}<small>${esc(x.note)}</small></span>${chatty && TIER_HINT[x.tier] ? `<span class="dd-tier">${TIER_HINT[x.tier]}</span>` : ''}${CHECK}</button>`).join('');
+      versionList.innerHTML = (m.versions || []).map((x) => `<button class="dd-item" role="option" data-id="${x.id}" aria-selected="${!!cur && x.id === cur.id}"><span class="dd-item-text">${esc(x.name)}<small>${esc(tx(x.note))}</small></span>${chatty && TIER_HINT[x.tier] ? `<span class="dd-tier">${esc(tx(TIER_HINT[x.tier]))}</span>` : ''}${CHECK}</button>`).join('');
       const sel = versionList.querySelector('[aria-selected="true"]');
       if (sel) sel.focus();
     },
@@ -223,7 +226,7 @@
   const detailList = detailRoot.querySelector('.dd-list');
   const detailDD = setupDropdown(detailRoot, {
     onOpen() {
-      detailList.innerHTML = DETAILS.map((d) => `<button class="dd-item" role="option" data-id="${d.id}" aria-selected="${d.id === state.detail}"><span class="dd-item-text">${esc(d.name)}<small>${esc(d.desc)}</small></span>${CHECK}</button>`).join('');
+      detailList.innerHTML = DETAILS.map((d) => `<button class="dd-item" role="option" data-id="${d.id}" aria-selected="${d.id === state.detail}"><span class="dd-item-text">${esc(tx(d.name))}<small>${esc(tx(d.desc))}</small></span>${CHECK}</button>`).join('');
       const cur = detailList.querySelector('[aria-selected="true"]');
       if (cur) cur.focus();
     },
@@ -258,7 +261,7 @@
     const ver = curVersion();
     versionDD.btn.hidden = !(m.versions && m.versions.length > 1);
     versionDD.btn.querySelector('.dd-label').textContent = ver ? ver.short : '';
-    detailDD.btn.querySelector('.dd-label').textContent = DETAILS.find((d) => d.id === state.detail).name;
+    detailDD.btn.querySelector('.dd-label').textContent = tx(DETAILS.find((d) => d.id === state.detail).name);
     el.markGaps.checked = state.markGaps;
     el.askFirst.checked = state.askFirst;
   }
@@ -286,34 +289,34 @@
   const fact = (kind, label, value) => `<span class="fact k-${kind}"><i></i><b>${esc(label)}</b>${value ? ' ' + esc(value) : ''}</span>`;
   function renderFound(f) {
     if (!f.hasInput) { el.found.innerHTML = ''; return; }
-    const out = [fact('task', f.taskLabel, '')];
-    if (f.role) out.push(fact('role', 'Role', f.role));
-    for (const v of f.audiences) out.push(fact('audience', 'For', v));
-    for (const v of f.tones) out.push(fact('tone', 'Tone', v));
-    if (f.length) out.push(fact('length', 'Length', f.length));
-    for (const v of f.counts) out.push(fact('length', 'Amount', v));
-    for (const v of f.times) out.push(fact('length', 'Time', v));
-    for (const v of f.formats) out.push(fact('format', 'Format', v));
-    for (const v of f.stacks) out.push(fact('language', 'Stack', v));
-    for (const v of f.languages) out.push(fact('language', 'Language', v));
-    if (f.goals.length) out.push(fact('goal', 'Goal', 'found'));
-    if (f.constraints.length) out.push(fact('constraint', f.constraints.length === 1 ? '1 rule' : `${f.constraints.length} rules`, ''));
+    const out = [fact('task', tx(f.taskLabel), '')];
+    if (f.role) out.push(fact('role', tx('Role'), f.role));
+    for (const v of f.audiences) out.push(fact('audience', tx('For|audience'), v));
+    for (const v of f.tones) out.push(fact('tone', tx('Tone'), v));
+    if (f.length) out.push(fact('length', tx('Length'), f.length));
+    for (const v of f.counts) out.push(fact('length', tx('Amount'), v));
+    for (const v of f.times) out.push(fact('length', tx('Time'), v));
+    for (const v of f.formats) out.push(fact('format', tx('Format'), v));
+    for (const v of f.stacks) out.push(fact('language', tx('Stack'), v));
+    for (const v of f.languages) out.push(fact('language', tx('Language'), v));
+    if (f.goals.length) out.push(fact('goal', tx('Goal'), tx('found')));
+    if (f.constraints.length) out.push(fact('constraint', plural(f.constraints.length, '1 rule', '{n} rules'), ''));
     if (f.fixes.length) {
-      out.push(`<span class="fact k-typo"><i></i><b>Fixed</b> ${f.fixes.slice(0, 4).map((x) => `<s>${esc(x.from)}</s> ${esc(x.to)}`).join(', ')}${f.fixes.length > 4 ? ` +${f.fixes.length - 4}` : ''}</span>`);
+      out.push(`<span class="fact k-typo"><i></i><b>${esc(tx('Fixed'))}</b> ${f.fixes.slice(0, 4).map((x) => `<s>${esc(x.from)}</s> ${esc(x.to)}`).join(', ')}${f.fixes.length > 4 ? ` +${f.fixes.length - 4}` : ''}</span>`);
     }
     el.found.innerHTML = out.join('');
   }
 
   function renderSuggest(res, raw) {
     if (!state.reply && PromptEngine.looksLikeAiReply(raw)) {
-      el.suggest.innerHTML = `<span>This looks like a message from an AI.</span><button class="ghost-btn reply-suggest" data-act="reply">${REPLY_ICON} Reply to it</button>`;
+      el.suggest.innerHTML = `<span>${esc(tx('This looks like a message from an AI.'))}</span><button class="ghost-btn reply-suggest" data-act="reply">${REPLY_ICON} ${esc(tx('Reply to it'))}</button>`;
       el.suggest.hidden = false;
       return;
     }
     if (!res.suggest) { el.suggest.hidden = true; return; }
     const id = state.lastByGroup[res.suggest] || (res.suggest === 'image' ? 'midjourney' : 'veo');
     const m = byId(id);
-    el.suggest.innerHTML = `<span>This looks like ${res.suggest === 'image' ? 'an image' : 'a video'} request.</span><button class="ghost-btn" data-id="${m.id}">${iconSvg(m, 16)} Use ${esc(m.name)}</button>`;
+    el.suggest.innerHTML = `<span>${esc(tx(res.suggest === 'image' ? 'This looks like an image request.' : 'This looks like a video request.'))}</span><button class="ghost-btn" data-id="${m.id}">${iconSvg(m, 16)} ${esc(tx('Use {name}', { name: m.name }))}</button>`;
     el.suggest.hidden = false;
   }
   el.suggest.addEventListener('click', (e) => {
@@ -328,7 +331,7 @@
     const r = state.reply;
     el.replyBtn.setAttribute('aria-pressed', String(!!r));
     el.replyBox.hidden = !r;
-    if (!r) { el.input.placeholder = INPUT_PLACEHOLDER; return; }
+    if (!r) { el.input.placeholder = tx(INPUT_PLACEHOLDER); return; }
     const editing = r.editing || !r.message.trim();
     el.replyMessage.hidden = !editing;
     el.replySummary.hidden = editing;
@@ -339,12 +342,12 @@
     const qs = info ? info.questions : [];
     if (!editing && info) {
       el.replySummary.innerHTML = `<p class="reply-excerpt">${esc(info.excerpt)}</p>` + (qs.length
-        ? `<p class="reply-label">${qs.length === 1 ? 'It asked' : `It asked ${qs.length} questions`}</p><ol class="reply-qs">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>`
-        : '<p class="reply-label">It didn\'t ask anything. Write what you want it to do next.</p>');
+        ? `<p class="reply-label">${esc(qs.length === 1 ? tx('It asked') : tx('It asked {n} questions', { n: qs.length }))}</p><ol class="reply-qs">${qs.map((q) => `<li>${esc(q)}</li>`).join('')}</ol>`
+        : `<p class="reply-label">${esc(tx("It didn't ask anything. Write what you want it to do next."))}</p>`);
     }
-    el.input.placeholder = !r.message.trim() ? 'Then write your answer here.'
-      : qs.length >= 2 ? `Answer by number (1. … 2. …) and add anything else you want.`
-      : qs.length === 1 ? 'Your answer, and anything else you want.' : 'What should it do next?';
+    el.input.placeholder = tx(!r.message.trim() ? 'Then write your answer here.'
+      : qs.length >= 2 ? 'Answer by number (1. … 2. …) and add anything else you want.'
+      : qs.length === 1 ? 'Your answer, and anything else you want.' : 'What should it do next?');
   }
   // text = the AI's message when it was pasted into the main box; with none, the box keeps what's in it
   function startReply(text) {
@@ -403,10 +406,10 @@
   function renderReplyFound(info, raw) {
     if (!raw.trim()) { el.found.innerHTML = ''; return; }
     const q = info.questions.length;
-    const out = [fact('task', 'Reply', '')];
-    if (q && info.mapped) out.push(fact('goal', `${info.answered} of ${q} answered`, ''));
-    else if (q) out.push(fact('goal', `${q} ${q === 1 ? 'question' : 'questions'}`, 'answered together'));
-    if (info.extras) out.push(fact('constraint', info.extras === 1 ? '1 more request' : `${info.extras} more requests`, ''));
+    const out = [fact('task', tx('Reply'), '')];
+    if (q && info.mapped) out.push(fact('goal', tx('{a} of {q} answered', { a: info.answered, q }), ''));
+    else if (q) out.push(fact('goal', plural(q, '1 question', '{n} questions'), tx('answered together')));
+    if (info.extras) out.push(fact('constraint', plural(info.extras, '1 more request', '{n} more requests'), ''));
     el.found.innerHTML = out.join('');
   }
 
@@ -450,26 +453,26 @@
     if (!has) return;
     const m = last.model;
     el.resultIcon.innerHTML = iconSvg(m, 20);
-    el.resultTitle.textContent = `${last.reply ? 'Reply' : 'Prompt'} for ${targetName(m, last.version)}`;
+    el.resultTitle.textContent = tx(last.reply ? 'Reply for {name}' : 'Prompt for {name}', { name: targetName(m, last.version) });
     const running = !!state.aiRun;
     const aiView = state.view === 'ai' && (running || state.aiResult);
     if (aiView) {
       const pretty = prettyModel(running ? state.ai.model : state.aiResult.model);
       el.resultBadge.textContent = running
-        ? (state.aiRun.thinking && !state.aiRun.text ? `${shortModel()} is thinking…` : `Improving with ${pretty}…`)
-        : `Improved by ${pretty}`;
+        ? (state.aiRun.thinking && !state.aiRun.text ? tx('{model} is thinking…', { model: shortModel() }) : tx('Improving with {model}…', { model: pretty }))
+        : tx('Improved by {model}', { model: pretty });
       el.output.innerHTML = colorize(shownText()) + (running ? '<span class="caret"></span>' : '');
     } else {
-      el.resultBadge.textContent = 'Instant draft';
+      el.resultBadge.textContent = tx('Instant draft');
       el.output.innerHTML = colorize(last.prompt);
     }
     el.viewSeg.hidden = !state.aiResult || running;
     el.viewSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === state.view)));
     el.aiBtn.classList.toggle('busy', running);
-    el.aiBtnLabel.textContent = running ? 'Stop' : !state.ai.connected ? 'Improve with AI' : state.aiResult ? 'Improve again' : `Improve with ${shortModel()}`;
+    el.aiBtnLabel.textContent = running ? tx('Stop') : !state.ai.connected ? tx('Improve with AI') : state.aiResult ? tx('Improve again') : tx('Improve with {model}', { model: shortModel() });
     el.aiBtn.title = state.ai.connected
-      ? `${prettyModel(state.ai.model)}, your helper AI, rewrites this draft to make it even better (Ctrl+Shift+Enter)`
-      : 'Set up a free helper AI, like Gemma on your own computer, to polish prompts even further';
+      ? tx('{model}, your helper AI, rewrites this draft to make it even better (Ctrl+Shift+Enter)', { model: prettyModel(state.ai.model) })
+      : tx('Set up a free helper AI, like Gemma on your own computer, to polish prompts even further');
     renderGaps(aiView ? [] : last.gaps);
   }
 
@@ -477,8 +480,9 @@
     const info = PromptEngine.GAP_INFO;
     const usable = gaps.filter((g) => info[g]);
     if (!usable.length) { el.gaps.innerHTML = ''; return; }
-    el.gaps.innerHTML = '<span class="gaps-label">Add missing info</span>' + usable.map((g) =>
-      `<button class="gap" data-gap="${g}" title="${esc(cap(info[g].ask))}">+ ${esc(info[g].key)}</button>`).join('');
+    // the button adds "Audience: " (in English, which the engine reads) to the text; only its label is translated
+    el.gaps.innerHTML = `<span class="gaps-label">${esc(tx('Add missing info'))}</span>` + usable.map((g) =>
+      `<button class="gap" data-gap="${g}" title="${esc(tx(cap(info[g].ask)))}">+ ${esc(tx(info[g].key))}</button>`).join('');
   }
   el.gaps.addEventListener('click', (e) => {
     const b = e.target.closest('.gap');
@@ -515,7 +519,7 @@
     if (last.reply) renderReplyFound(last.reply, req.raw);
     else renderFound(last.facts);
     renderSuggest(last, req.raw);
-    el.stats.textContent = last.prompt ? `${words(req.raw)} → ${words(last.prompt)} words` : '';
+    el.stats.textContent = last.prompt ? tx('{a} → {b} words', { a: words(req.raw), b: words(last.prompt) }) : '';
     renderResult();
     persist();
   }
@@ -555,9 +559,9 @@
     const text = shownText();
     if (!text) return;
     await api.copy(text);
-    el.copyBtn.textContent = 'Copied';
+    el.copyBtn.textContent = tx('Copied');
     el.copyBtn.classList.add('done');
-    setTimeout(() => { el.copyBtn.textContent = 'Copy'; el.copyBtn.classList.remove('done'); }, 1400);
+    setTimeout(() => { el.copyBtn.textContent = tx('Copy'); el.copyBtn.classList.remove('done'); }, 1400);
     recordPrompt();
     if (state.settings.newAfterCopy) setTimeout(newPrompt, 700);
   }
@@ -603,8 +607,8 @@
   function renderHistory() {
     el.historyList.innerHTML = state.history.map((h) => {
       const m = byId(h.model) || byId('chatgpt');
-      const mark = h.reply ? `<span class="h-reply" title="Reply to an AI">${REPLY_ICON}</span>` : '';
-      const title = (h.reply ? 'Reply: ' : '') + h.input.slice(0, 300);
+      const mark = h.reply ? `<span class="h-reply" title="${esc(tx('Reply to an AI'))}">${REPLY_ICON}</span>` : '';
+      const title = (h.reply ? tx('Reply: ') : '') + h.input.slice(0, 300);
       return `<li><button data-id="${h.id}" aria-current="${h.id === state.activeId}" title="${esc(title)}">${iconSvg(m, 16)}${mark}<span class="h-text">${esc(h.input)}</span></button></li>`;
     }).join('');
   }
@@ -654,10 +658,10 @@
     el.aiStatus.classList.toggle('on', state.ai.connected);
     const t = state.tunnel;
     const host = t.config ? t.config.login.split('@')[1] : '';
-    el.aiStatusSub.textContent = state.ai.connected ? `${prettyModel(state.ai.model)} · ready`
-      : t.config && t.status === 'connecting' ? `Connecting to ${host}…`
-      : t.config && t.status === 'down' ? `Can't reach ${host} · retrying`
-      : state.ai.url && !state.ai.off ? "Can't reach it right now" : 'Off · free to set up';
+    el.aiStatusSub.textContent = state.ai.connected ? tx('{model} · ready', { model: prettyModel(state.ai.model) })
+      : t.config && t.status === 'connecting' ? tx('Connecting to {host}…', { host })
+      : t.config && t.status === 'down' ? tx("Can't reach {host} · retrying", { host })
+      : state.ai.url && !state.ai.off ? tx("Can't reach it right now") : tx('Off · free to set up');
   }
 
   function invalidateAi() {
@@ -764,8 +768,8 @@
         if (msg.type === 'done' && text) { state.aiResult = { text: run.prefix + text, model: state.ai.model }; recordPrompt(); }
         else {
           state.view = 'instant';
-          if (msg.type === 'done') showAiError('The helper AI returned an empty answer. Try again or pick another helper model.');
-          else if (msg.type === 'error') showAiError(msg.error);
+          if (msg.type === 'done') showAiError(tx('The helper AI returned an empty answer. Try again or pick another helper model.'));
+          else if (msg.type === 'error') showAiError(tMsg(msg.error));
         }
       }
       renderResult();
@@ -792,7 +796,7 @@
         const same = models.filter((x) => prettyModel(x) === prettyModel(id)).length > 1;
         return `<option value="${esc(id)}"${id === selected ? ' selected' : ''}>${esc(same ? id : prettyModel(id))}</option>`;
       }).join('')
-      : '<option>Connect to a server first</option>';
+      : `<option>${esc(tx('Connect to a server first'))}</option>`;
   }
   function setDialogStatus(text, kind = '') {
     el.aiDialogStatus.textContent = text;
@@ -807,7 +811,7 @@
     el.tunnelBox.open = !!tc;
     renderTunnelStatus();
     fillModelSelect(state.ai.connected ? state.ai.models : [], state.ai.model);
-    setDialogStatus(state.ai.connected ? `Connected. ${state.ai.models.length} model${state.ai.models.length === 1 ? '' : 's'} available.` : '', state.ai.connected ? 'ok' : '');
+    setDialogStatus(state.ai.connected ? plural(state.ai.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.') : '', state.ai.connected ? 'ok' : '');
     el.dialog.showModal();
     el.aiUrl.focus();
   }
@@ -829,7 +833,7 @@
   }
   function renderTunnelStatus() {
     const t = state.tunnel;
-    const map = { connecting: ['Opening the tunnel…', ''], up: ['Tunnel open.', 'ok'], down: [t.detail || 'The tunnel is closed.', 'err'] };
+    const map = { connecting: [tx('Opening the tunnel…'), ''], up: [tx('Tunnel open.'), 'ok'], down: [tMsg(t.detail) || tx('The tunnel is closed.'), 'err'] };
     const [text, kind] = t.config || t.status === 'down' ? map[t.status] || ['', ''] : ['', ''];
     el.tunnelStatus.textContent = text;
     el.tunnelStatus.className = 'tunnel-status' + (kind ? ' ' + kind : '');
@@ -843,10 +847,10 @@
       return true;
     }
     if (tunnelChanged() || state.tunnel.status !== 'up') {
-      setDialogStatus(`Opening a tunnel to ${login}…`);
+      setDialogStatus(tx('Opening a tunnel to {login}…', { login }));
       const wait = waitTunnel(15000);
       const ok = await api.tunnel.set({ login, port });
-      if (!ok || !(await wait)) { setDialogStatus(state.tunnel.detail || `Couldn't open a tunnel to ${login}.`, 'err'); return false; }
+      if (!ok || !(await wait)) { setDialogStatus(tMsg(state.tunnel.detail) || tx("Couldn't open a tunnel to {login}.", { login }), 'err'); return false; }
     }
     el.aiUrl.value = `http://localhost:${port}`;
     return true;
@@ -866,21 +870,21 @@
     if (!(await applyTunnel())) return;
     const url = el.aiUrl.value.trim();
     if (!url) {
-      setDialogStatus('Looking on this computer…');
+      setDialogStatus(tx('Looking on this computer…'));
       const found = await api.ai.detect(LOCAL_SERVERS);
       if (found.ok) {
         el.aiUrl.value = found.url;
         found.models = chatModels(found.models);
         fillModelSelect(found.models, preferred(found.models));
-        setDialogStatus(`Found a server on this computer with ${found.models.length} model${found.models.length === 1 ? '' : 's'}.`, 'ok');
+        setDialogStatus(plural(found.models.length, 'Found a server on this computer with 1 model.', 'Found a server on this computer with {n} models.'), 'ok');
       } else {
         fillModelSelect([], '');
-        setDialogStatus('No local AI found on this computer. Start one (see below), or enter the address of the computer that runs it.', 'err');
+        setDialogStatus(tx('No local AI found on this computer. Start one (see below), or enter the address of the computer that runs it.'), 'err');
         $('aiGetOne').open = true;
       }
       return;
     }
-    setDialogStatus('Connecting…');
+    setDialogStatus(tx('Connecting…'));
     el.aiFind.disabled = true;
     const r = await api.ai.models(url, el.aiKey.value.trim());
     el.aiFind.disabled = false;
@@ -889,10 +893,10 @@
       el.aiUrl.value = r.url;
       const pick = r.models.includes(state.ai.model) ? state.ai.model : preferred(r.models);
       fillModelSelect(r.models, pick);
-      setDialogStatus(`Connected. ${r.models.length} model${r.models.length === 1 ? '' : 's'} available.`, 'ok');
+      setDialogStatus(plural(r.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.'), 'ok');
     } else {
       fillModelSelect([], '');
-      setDialogStatus(r.ok ? 'Connected, but the server has no models loaded.' : r.error, 'err');
+      setDialogStatus(r.ok ? tx('Connected, but the server has no models loaded.') : tMsg(r.error), 'err');
     }
   }
   el.aiFind.addEventListener('click', connectFromDialog);
@@ -944,9 +948,12 @@
   // ------------------------------------------------------------------ updates
   // New versions come from GitHub Releases. OpenPrompt checks a few seconds after it starts and twice a day.
   // Installing saves everything, closes OpenPrompt and reopens it on the new version.
-  const upd = { info: null, busy: false, later: '' };
+  const upd = { info: null, busy: false, later: '', view: null };
   const updEl = { card: $('updateCard'), title: $('updateTitle'), sub: $('updateSub'), bar: $('updateBar'), fill: $('updateFill'), actions: $('updateActions'), now: $('updateNow') };
-  function renderUpdate(view) {
+  // view: a function returning { title, sub, percent, err, button }, or null to hide the card
+  function renderUpdate(viewFn) {
+    upd.view = viewFn;
+    const view = viewFn && viewFn();
     updEl.card.hidden = !view;
     if (!view) return;
     updEl.title.textContent = view.title;
@@ -966,29 +973,29 @@
     upd.info = r.available ? r : null;
     if (manual && upd.info) upd.later = '';
     if (!upd.info || upd.later === r.version) return r;
-    renderUpdate({ title: 'Update available', sub: `OpenPrompt ${r.version} is ready to install.`, button: 'Update' });
+    renderUpdate(() => ({ title: tx('Update available'), sub: tx('OpenPrompt {version} is ready to install.', { version: r.version }), button: tx('Update') }));
     if (params.get('action') === 'update-now') installUpdate(); // dev: --action=update shows the card, update-now installs
     return r;
   }
   async function installUpdate() {
     if (upd.busy || !upd.info) return;
     upd.busy = true;
-    renderUpdate({ title: `Updating to ${upd.info.version}`, sub: 'Downloading…', percent: 0 });
+    renderUpdate(() => ({ title: tx('Updating to {version}', { version: upd.info.version }), sub: tx('Downloading…'), percent: 0 }));
     recordPrompt();
     await persistNow();
     try {
       await api.updates.install(); // OpenPrompt closes during this and reopens on the new version
     } catch (e) {
       upd.busy = false;
-      renderUpdate({ title: "Couldn't update", sub: String(e), err: true, button: 'Try again' });
+      renderUpdate(() => ({ title: tx("Couldn't update"), sub: tMsg(String(e)), err: true, button: tx('Try again') }));
     }
   }
   api.updates.onProgress((p) => {
     if (!upd.busy || !upd.info) return;
-    const title = `Updating to ${upd.info.version}`;
-    if (p.dryRun) renderUpdate({ title, sub: 'Downloaded and verified. Test copies stop here.', percent: 100 });
-    else if (p.percent >= 100) renderUpdate({ title, sub: 'Installing. OpenPrompt will reopen.', percent: 100 });
-    else renderUpdate({ title, sub: p.percent >= 0 ? `Downloading… ${p.percent}%` : 'Downloading…', percent: Math.max(0, p.percent) });
+    const title = () => tx('Updating to {version}', { version: upd.info.version });
+    if (p.dryRun) renderUpdate(() => ({ title: title(), sub: tx('Downloaded and verified. Test copies stop here.'), percent: 100 }));
+    else if (p.percent >= 100) renderUpdate(() => ({ title: title(), sub: tx('Installing. OpenPrompt will reopen.'), percent: 100 }));
+    else renderUpdate(() => ({ title: title(), sub: p.percent >= 0 ? tx('Downloading… {percent}%', { percent: p.percent }) : tx('Downloading…'), percent: Math.max(0, p.percent) }));
   });
   updEl.now.addEventListener('click', installUpdate);
   $('updateLater').addEventListener('click', () => { if (upd.info) upd.later = upd.info.version; renderUpdate(null); });
@@ -1055,18 +1062,18 @@
     if (!isGeorgian(source)) { el.translate.hidden = true; return; }
     el.translate.hidden = false;
     const tr = state.translation && state.translation.source === source ? state.translation : null;
-    const flag = '<span class="tr-flag">ქართული → English</span>';
+    const flag = `<span class="tr-flag">${esc(tx('ქართული → English'))}</span>`;
     let html;
     if (!state.ai.connected) {
-      html = `<div class="tr-head">${flag}<button class="ghost-btn" data-act="setup">Set up helper AI</button></div>`
-        + '<p class="tr-note">Translating Georgian needs the helper AI, a free model on your own computer like Gemma.</p>';
+      html = `<div class="tr-head">${flag}<button class="ghost-btn" data-act="setup">${esc(tx('Set up helper AI'))}</button></div>`
+        + `<p class="tr-note">${esc(tx('Translating Georgian needs the helper AI, a free model on your own computer like Gemma.'))}</p>`;
     } else if (tr && tr.status === 'error') {
-      html = `<div class="tr-head">${flag}<button class="ghost-btn" data-act="retry">Try again</button></div><p class="tr-error">${esc(tr.error || 'Translation failed.')}</p>`;
+      html = `<div class="tr-head">${flag}<button class="ghost-btn" data-act="retry">${esc(tx('Try again'))}</button></div><p class="tr-error">${esc(tr.error ? tMsg(tr.error) : tx('Translation failed.'))}</p>`;
     } else if (tr && tr.status === 'done') {
-      html = `<div class="tr-head">${flag}<span class="tr-status">Translated by ${esc(prettyModel(state.ai.model))}</span></div><p class="tr-text">${esc(tr.text)}</p>`;
+      html = `<div class="tr-head">${flag}<span class="tr-status">${esc(tx('Translated by {model}', { model: prettyModel(state.ai.model) }))}</span></div><p class="tr-text">${esc(tr.text)}</p>`;
     } else {
       const partial = tr && tr.text ? cleanAi(tr.text) : '';
-      html = `<div class="tr-head">${flag}<span class="tr-status">Translating with ${esc(shortModel())}…</span></div>${partial ? `<p class="tr-text">${esc(partial)}</p>` : ''}`;
+      html = `<div class="tr-head">${flag}<span class="tr-status">${esc(tx('Translating with {model}…', { model: shortModel() }))}</span></div>${partial ? `<p class="tr-text">${esc(partial)}</p>` : ''}`;
     }
     el.translate.innerHTML = html;
   }
@@ -1109,6 +1116,11 @@
     root.motion = s.reduceMotion ? 'reduced' : 'full';
     root.highlights = s.highlights ? 'on' : 'off';
     root.typos = s.typos ? 'on' : 'off';
+    if (!changed || changed === 'language') {
+      window.OpenPromptI18n.setLanguage(s.language);
+      window.OpenPromptI18n.translatePage();
+    }
+    if (changed === 'language') redrawText();
     if (changed === 'theme') api.win.setTheme(s.theme);
     if (changed === 'scale') api.win.setZoom(s.scale);
   }
@@ -1120,7 +1132,7 @@
       if (c.getAttribute('role') === 'radio') c.tabIndex = on ? 0 : -1;
     }
     const n = state.history.length;
-    setEl.recentsCount.textContent = n ? `${n} saved prompt${n === 1 ? '' : 's'}` : 'No saved prompts';
+    setEl.recentsCount.textContent = n ? plural(n, '1 saved prompt', '{n} saved prompts') : tx('No saved prompts');
     setEl.clear.disabled = !n;
   }
   function showSettingsTab(name) {
@@ -1171,20 +1183,34 @@
   });
   setEl.checkNow.addEventListener('click', async () => {
     setEl.checkNow.disabled = true;
-    setEl.updateStatus.textContent = 'Checking…';
+    setEl.updateStatus.textContent = tx('Checking…');
     const r = await checkUpdate(true);
     setEl.checkNow.disabled = false;
-    setEl.updateStatus.textContent = !r || r.busy ? 'An update is being installed.'
-      : r.error ? "Couldn't reach GitHub. Check the internet connection and try again."
-      : r.available ? `OpenPrompt ${r.version} is available. Click Update at the bottom left.`
-      : 'You have the newest version.';
+    setEl.updateStatus.textContent = !r || r.busy ? tx('An update is being installed.')
+      : r.error ? tx("Couldn't reach GitHub. Check the internet connection and try again.")
+      : r.available ? tx('OpenPrompt {version} is available. Click Update at the bottom left.', { version: r.version })
+      : tx('You have the newest version.');
   });
-  $('aboutVersion').textContent = api.version ? `Version ${api.version}` : '';
+  const showVersion = () => { $('aboutVersion').textContent = api.version ? tx('Version {version}', { version: api.version }) : ''; };
+  // After the language changes: translatePage() has swapped the page's fixed text; this redraws what the code writes.
+  function redrawText() {
+    syncControls();
+    renderHistory();
+    renderAiStatus();
+    renderTunnelStatus();
+    update();
+    renderSettings();
+    if (upd.view) renderUpdate(upd.view);
+    setEl.updateStatus.textContent = tx('Check whether a newer version is out.');
+    showVersion();
+    el.aiError.hidden = true;
+  }
   // Donate me and GitHub page open in the browser. main.rs only knows these two addresses.
   document.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
-    api.openLink(b.dataset.link).catch((e) => showAiError(String(e)));
+    api.openLink(b.dataset.link).catch((e) => showAiError(tMsg(String(e))));
   }));
-  applySettings();
+  applySettings(); // also sets the interface language, so text drawn from here on is in it
+  showVersion();
 
   // ------------------------------------------------------------------ keyboard
   document.addEventListener('keydown', (e) => {

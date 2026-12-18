@@ -25,3 +25,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The Georgian interface font in `src/fonts/` is FiraGO (https://github.com/bBoxType/FiraGO) by bBox Type (Carrois Corporate and HERE Europe), version 1.001. The WOFF2 files are unmodified and are under the SIL Open Font License 1.1; its full text is in `src/fonts/FiraGO-OFL.txt`.

@@ -68,7 +68,8 @@
     const maxBtn = ctrls.querySelector('[data-act="max"]');
     const showMax = (maximized) => {
       maxBtn.textContent = maximized ? '\uE923' : '\uE922';
-      maxBtn.setAttribute('aria-label', maximized ? 'Restore' : 'Maximize');
+      const tx = window.OpenPromptI18n ? window.OpenPromptI18n.t : (x) => x; // i18n.js loads first
+      maxBtn.setAttribute('aria-label', tx(maximized ? 'Restore' : 'Maximize'));
     };
     ctrls.addEventListener('click', (e) => {
       const act = e.target.closest('.win-btn')?.dataset.act;

@@ -564,3 +564,15 @@ svg { flex: none; }
 .ghost-btn .heart { fill: #EF5B8A; }
 .blend-screen { mix-blend-mode: screen; }
 .blend-overlay { mix-blend-mode: overlay; }
+
+/* Georgian. The interface uses the bundled FiraGO (SIL Open Font License 1.1, see fonts/FiraGO-OFL.txt), the same
+   font as Mkhedari: Segoe UI Variable has no Georgian letters. The browser only loads it when it is used.
+   Tight letter spacing crowds Georgian's round letters, so it is turned off. */
+@font-face { font-family: 'FiraGO'; src: url('fonts/FiraGO-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'FiraGO'; src: url('fonts/FiraGO-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'FiraGO'; src: url('fonts/FiraGO-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'FiraGO'; src: url('fonts/FiraGO-Bold.woff2') format('woff2'); font-weight: 700 900; font-display: swap; }
+:root:lang(ka) { --sans: 'FiraGO', 'Segoe UI', 'Sylfaen', system-ui, sans-serif; --serif: var(--sans); }
+:lang(ka) :is(.greeting, .brand, h2) { letter-spacing: 0; }
+:lang(ka) .greeting { font-weight: 500; font-size: 34px; }
+.seg [lang="ka"] { font-family: 'FiraGO', 'Segoe UI', 'Sylfaen', sans-serif; }
