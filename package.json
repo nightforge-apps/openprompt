@@ -1,0 +1,16 @@
+{
+  "name": "openprompt",
+  "productName": "OpenPrompt",
+  "version": "2.0.0",
+  "description": "Turn rough, human-written requests into clear prompts for ChatGPT, Claude, Gemini, coding agents, image and video models. Works offline.",
+  "private": true,
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  },
+  "author": "nightforge-apps"
+}
