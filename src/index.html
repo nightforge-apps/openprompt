@@ -21,6 +21,17 @@
       <h2 class="side-label">Recent</h2>
       <ol id="historyList" class="history-list"></ol>
       <p id="historyEmpty" class="side-empty">Your prompts show up here.</p>
+      <div id="updateCard" class="update-card" role="status" hidden>
+        <span class="update-text">
+          <span id="updateTitle">Update available</span>
+          <span id="updateSub" class="update-sub"></span>
+        </span>
+        <span id="updateBar" class="update-bar" hidden><span id="updateFill"></span></span>
+        <span id="updateActions" class="update-actions">
+          <button type="button" id="updateLater" class="text-btn">Later</button>
+          <button type="button" id="updateNow" class="primary-btn">Update</button>
+        </span>
+      </div>
       <button id="aiStatus" class="ai-status" title="Helper AI: a free model on your own computer that polishes prompts and translates Georgian">
         <span class="dot" aria-hidden="true"></span>
         <span class="ai-status-text">

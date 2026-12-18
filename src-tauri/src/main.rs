@@ -1,10 +1,11 @@
 // OpenPrompt: the window and the few things the page can't do itself (saving, the clipboard, the helper AI, the
-// SSH tunnel). The prompt engine itself runs in the page, fully offline.
+// SSH tunnel, updates). The prompt engine itself runs in the page, fully offline.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod ai;
 mod store;
 mod tunnel;
+mod update;
 
 use serde_json::{json, Value};
 use std::{
@@ -91,13 +92,13 @@ fn main() {
     }
 
     let store = Store::new(args.value("state"), test);
-    // dev: --demo=1, --model=claude, --version=..., --menu=model, --action=ai|reply set up the page for testing
+    // dev: --demo=1, --model=claude, --version=..., --menu=model, --action=ai|reply|update set up the page for testing
     let query = ["demo", "model", "version", "menu", "action"]
         .iter()
         .filter_map(|k| args.value(k).map(|v| format!("{k}={}", encode(&v))))
         .collect::<Vec<_>>()
         .join("&");
-    let boot = json!({ "data": store.read(), "persist": store.persist, "query": query });
+    let boot = json!({ "data": store.read(), "persist": store.persist, "query": query, "test": test });
 
     let mut builder = tauri::Builder::default();
     if !test {
@@ -112,9 +113,12 @@ fn main() {
     }
 
     let app = builder
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(store)
         .manage(ai::Runs::default())
         .manage(Closing(AtomicBool::new(false)))
+        .manage(update::Pending::default())
+        .manage(update::DryRun(test))
         .invoke_handler(tauri::generate_handler![
             store_save,
             copy_text,
@@ -129,6 +133,8 @@ fn main() {
             ai::ai_cancel,
             tunnel::tunnel_get,
             tunnel::tunnel_set,
+            update::update_check,
+            update::update_install,
         ])
         .setup(move |app| {
             app.manage(Tunnel::new(app.handle().clone(), tunnel::load_config()));

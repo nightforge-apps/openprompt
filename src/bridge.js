@@ -35,6 +35,12 @@
       set: (config) => invoke('tunnel_set', { config: config || null }),
       onStatus: (cb) => listen('tunnel-status', (e) => cb(e.payload)),
     },
+    updates: {
+      autoCheck: !boot.test, // test copies check only when asked (--action=update)
+      check: () => invoke('update_check'),
+      install: () => invoke('update_install'),
+      onProgress: (cb) => listen('update-progress', (e) => cb(e.payload)),
+    },
   };
 
   // ---------------------------------------------------------------- window top bar

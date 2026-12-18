@@ -925,6 +925,54 @@
     renderResult();
   }
 
+  // ------------------------------------------------------------------ updates
+  // New versions come from GitHub Releases. OpenPrompt checks a few seconds after it starts and twice a day.
+  // Installing saves everything, closes OpenPrompt and reopens it on the new version.
+  const upd = { info: null, busy: false, later: '' };
+  const updEl = { card: $('updateCard'), title: $('updateTitle'), sub: $('updateSub'), bar: $('updateBar'), fill: $('updateFill'), actions: $('updateActions'), now: $('updateNow') };
+  function renderUpdate(view) {
+    updEl.card.hidden = !view;
+    if (!view) return;
+    updEl.title.textContent = view.title;
+    updEl.sub.textContent = view.sub;
+    updEl.card.classList.toggle('err', !!view.err);
+    updEl.bar.hidden = view.percent == null;
+    if (view.percent != null) updEl.fill.style.width = `${Math.max(0, Math.min(100, view.percent))}%`;
+    updEl.actions.hidden = !view.button;
+    if (view.button) updEl.now.textContent = view.button;
+  }
+  async function checkUpdate() {
+    if (upd.busy) return;
+    let r;
+    try { r = await api.updates.check(); } catch { return; } // offline or GitHub unreachable: try again later
+    upd.info = r.available ? r : null;
+    if (!upd.info || upd.later === r.version) return;
+    renderUpdate({ title: 'Update available', sub: `OpenPrompt ${r.version} is ready to install.`, button: 'Update' });
+    if (params.get('action') === 'update') installUpdate(); // dev
+  }
+  async function installUpdate() {
+    if (upd.busy || !upd.info) return;
+    upd.busy = true;
+    renderUpdate({ title: `Updating to ${upd.info.version}`, sub: 'Downloading…', percent: 0 });
+    recordPrompt();
+    await persistNow();
+    try {
+      await api.updates.install(); // OpenPrompt closes during this and reopens on the new version
+    } catch (e) {
+      upd.busy = false;
+      renderUpdate({ title: "Couldn't update", sub: String(e), err: true, button: 'Try again' });
+    }
+  }
+  api.updates.onProgress((p) => {
+    if (!upd.busy || !upd.info) return;
+    const title = `Updating to ${upd.info.version}`;
+    if (p.dryRun) renderUpdate({ title, sub: 'Downloaded and verified. Test copies stop here.', percent: 100 });
+    else if (p.percent >= 100) renderUpdate({ title, sub: 'Installing. OpenPrompt will reopen.', percent: 100 });
+    else renderUpdate({ title, sub: p.percent >= 0 ? `Downloading… ${p.percent}%` : 'Downloading…', percent: Math.max(0, p.percent) });
+  });
+  updEl.now.addEventListener('click', installUpdate);
+  $('updateLater').addEventListener('click', () => { if (upd.info) upd.later = upd.info.version; renderUpdate(null); });
+
   // ------------------------------------------------------------------ Georgian → English
   // The offline engine works in English, so Georgian text is first translated by the helper AI.
   const GEORGIAN_RE = /[\u10A0-\u10FF\u1C90-\u1CBF\u2D00-\u2D2F]/g;
@@ -1049,6 +1097,10 @@
   initAi().then(() => { update(); scheduleTranslate(0); if (params.get('action') === 'ai') runAi(); });
   if (moving) api.store.saveNow(snapshot()).then((ok) => { if (ok) localStorage.setItem(MOVED, '1'); });
   if (params.get('action') === 'reply') startReply(); // dev: open the Reply box (for screenshots)
+  if (api.updates.autoCheck || params.get('action') === 'update') {
+    setTimeout(checkUpdate, 4000);
+    setInterval(checkUpdate, 12 * 3600 * 1000);
+  }
   if (params.get('menu') === 'model') setTimeout(() => modelDD.open(), 200);
   if (params.get('menu') === 'version') setTimeout(() => versionDD.open(), 200);
 })();

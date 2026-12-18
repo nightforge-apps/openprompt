@@ -8,9 +8,11 @@ It works fully offline and costs nothing: the built-in engine runs on your compu
 
 For Windows 10 and 11 (64-bit).
 
-1. Download `OpenPrompt_2.0.0_x64-setup.exe` from the [latest release](https://github.com/nightforge-apps/openprompt/releases/latest).
+1. Download `OpenPrompt_<version>_x64-setup.exe` from the [latest release](https://github.com/nightforge-apps/openprompt/releases/latest).
 2. Run it. It installs for your Windows user only, needs no administrator rights, and adds OpenPrompt to the Start menu and the desktop.
 3. If Windows says **Windows protected your PC**, click **More info**, then **Run anyway**. Windows shows this for installers that aren't code-signed.
+
+**Updates:** from 2.1.0 on, OpenPrompt checks GitHub for a new version when it starts and twice a day. When there is one, **Update available** appears at the bottom left: click **Update** and it downloads, checks the download's signature, installs and reopens. The check sends nothing about you or your prompts. Version 2.0.0 can't update itself, so install 2.1.0 once by hand.
 
 To remove it, go to Settings → Apps → Installed apps → OpenPrompt → Uninstall. Your Recents and settings stay in `.openprompt` in your home folder until you delete that folder.
 
@@ -75,12 +77,21 @@ pnpm tauri dev      # run it
 pnpm tauri build    # make the installer, in src-tauri\target\release\bundle\nsis
 ```
 
+## Publish a new version
+
+1. Raise the version in `src-tauri/tauri.conf.json`, `package.json` and `src-tauri/Cargo.toml`, then commit and push.
+2. Run `node scripts/release.mjs "What changed"`.
+
+It builds the installer, signs it with the update key (`~/.tauri/openprompt-updater.key`, which stays on your computer and is never committed), writes `latest.json` and publishes both on GitHub. Installed copies find the new version from `latest.json`. Keep a backup of the key: without it you can't sign updates, and installed copies would have to be reinstalled by hand.
+
 ## Files
 
 - `src-tauri/src/main.rs`: the window, its top bar buttons and the clipboard
 - `src-tauri/src/store.rs`: saving settings and Recents to `.openprompt\state.json`
 - `src-tauri/src/ai.rs`: the helper-AI connection (lists models, streams answers)
 - `src-tauri/src/tunnel.rs`: the SSH tunnel to a helper AI on another computer
+- `src-tauri/src/update.rs`: checking for, downloading and installing updates
+- `scripts/release.mjs`: builds, signs and publishes a release
 - `src/bridge.js`: connects the interface to the Rust side
 - `src/models.js`: the model list, versions and per-model format rules
 - `src/logos.js`: the brand logos, from [LobeHub Icons](https://github.com/lobehub/lobe-icons) (MIT). Each logo is a trademark of its owner, shown only to identify the product a prompt is for.
