@@ -1,7 +1,7 @@
 {
   "name": "openprompt",
   "productName": "OpenPrompt",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Turn rough, human-written requests into clear prompts for ChatGPT, Claude, Gemini, coding agents, image and video models. Works offline.",
   "private": true,
   "scripts": {

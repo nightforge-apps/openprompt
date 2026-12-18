@@ -158,16 +158,16 @@
     const b = modelGrid.querySelector(`[data-id="${id}"]`) || modelGrid.querySelector('.model-item');
     if (b) b.focus();
   }
-  function showTab(group) {
+  function showModelTab(group) {
     menuGroup = group;
     renderModelMenu();
     modelTabs.querySelector(`[data-group="${group}"]`).focus();
   }
-  modelTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (b) showTab(b.dataset.group); });
+  modelTabs.addEventListener('click', (e) => { const b = e.target.closest('[data-group]'); if (b) showModelTab(b.dataset.group); });
   modelTabs.addEventListener('keydown', (e) => {
     const i = GROUPS.findIndex((g) => g.id === menuGroup);
-    if (e.key === 'ArrowRight') { e.preventDefault(); showTab(GROUPS[(i + 1) % GROUPS.length].id); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); showTab(GROUPS[(i + GROUPS.length - 1) % GROUPS.length].id); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); showModelTab(GROUPS[(i + 1) % GROUPS.length].id); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); showModelTab(GROUPS[(i + GROUPS.length - 1) % GROUPS.length].id); }
     else if (e.key === 'ArrowDown') { e.preventDefault(); focusModel(state.model); }
   });
   modelGrid.addEventListener('click', (e) => { const b = e.target.closest('.model-item'); if (b) chooseModel(b.dataset.id); });
@@ -1123,13 +1123,13 @@
     setEl.recentsCount.textContent = n ? `${n} saved prompt${n === 1 ? '' : 's'}` : 'No saved prompts';
     setEl.clear.disabled = !n;
   }
-  function showTab(name) {
+  function showSettingsTab(name) {
     setEl.tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     setEl.panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
   }
   function openSettings(tab) {
     closeMenus();
-    if (tab) showTab(tab);
+    if (tab) showSettingsTab(tab);
     setEl.confirm.hidden = true;
     setEl.clear.hidden = false;
     renderSettings();
@@ -1154,7 +1154,7 @@
       next.focus();
     });
   });
-  setEl.tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  setEl.tabs.forEach((t) => t.addEventListener('click', () => showSettingsTab(t.dataset.tab)));
   document.querySelectorAll('[data-open-settings]').forEach((b) => b.addEventListener('click', () => openSettings()));
   document.querySelector('[data-close-settings]').addEventListener('click', () => setEl.dialog.close());
   setEl.dialog.addEventListener('click', (e) => { if (e.target === setEl.dialog) setEl.dialog.close(); }); // click outside
