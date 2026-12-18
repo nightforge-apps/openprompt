@@ -16,6 +16,12 @@
 
   window.openprompt = {
     query: boot.query,
+    version: boot.version || '',
+    openLink: (which) => invoke('open_link', { which }), // 'donate' or 'github'
+    win: {
+      setTheme: (theme) => invoke('win_set_theme', { theme }), // 'system', 'light' or 'dark'
+      setZoom: (scale) => invoke('win_set_zoom', { scale }),
+    },
     onClose: (fn) => closeHandlers.push(fn),
     copy: (text) => invoke('copy_text', { text: String(text ?? '') }),
     store: {

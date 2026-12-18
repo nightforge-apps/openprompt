@@ -60,8 +60,21 @@
     aiResult: null,
     translation: null,
     tunnel: { config: null, status: 'off', detail: '' },
+    settings: null, // see SETTINGS below
   };
   let last = null;
+
+  // Settings window. Theme and text size are also read by main.rs at start, so the window opens with them.
+  const SETTINGS = {
+    theme: 'system', accent: 'neutral', scale: 1, promptFont: 'mono', reduceMotion: false,
+    highlights: true, typos: true, newAfterCopy: false, keepRecents: true, autoUpdate: true,
+  };
+  state.settings = { ...SETTINGS };
+  if (saved.settings && typeof saved.settings === 'object') {
+    for (const k of Object.keys(SETTINGS)) {
+      if (typeof saved.settings[k] === typeof SETTINGS[k]) state.settings[k] = saved.settings[k];
+    }
+  }
 
   const HISTORY_MAX = 200;
   const snapshot = () => ({
@@ -70,6 +83,7 @@
     lastByGroup: state.lastByGroup, versions: state.versions, draft: el.input.value,
     reply: state.reply ? { message: state.reply.message, include: !!state.reply.include } : null,
     ai: state.ai.saved ? { url: state.ai.url, key: state.ai.key, model: state.ai.model, saved: true } : state.ai.off ? { off: true } : null,
+    settings: state.settings,
   });
   // Typing saves at most a few times a second; Recents changes and closing the window save at once.
   let saveTimer = null;
@@ -545,6 +559,7 @@
     el.copyBtn.classList.add('done');
     setTimeout(() => { el.copyBtn.textContent = 'Copy'; el.copyBtn.classList.remove('done'); }, 1400);
     recordPrompt();
+    if (state.settings.newAfterCopy) setTimeout(newPrompt, 700);
   }
   el.copyBtn.addEventListener('click', copy);
 
@@ -560,6 +575,7 @@
     recordTimer = null;
     const text = (typeof source === 'string' ? source : el.input.value).trim();
     if (!text || !last || !last.prompt) return;
+    if (!state.settings.keepRecents && !(state.activeId && state.history.some((h) => h.id === state.activeId))) return;
     const tr = state.translation;
     const en = isGeorgian(text) && tr && tr.source === text && tr.status === 'done' ? tr.text : undefined;
     const version = state.versions[state.model];
@@ -941,14 +957,18 @@
     updEl.actions.hidden = !view.button;
     if (view.button) updEl.now.textContent = view.button;
   }
-  async function checkUpdate() {
-    if (upd.busy) return;
+  // Returns what it found, for the Settings window: { available, version } or { error }.
+  async function checkUpdate(manual) {
+    if (upd.busy) return { busy: true };
+    if (!manual && !state.settings.autoUpdate) return null;
     let r;
-    try { r = await api.updates.check(); } catch { return; } // offline or GitHub unreachable: try again later
+    try { r = await api.updates.check(); } catch (e) { return { error: String(e) }; } // offline: try again later
     upd.info = r.available ? r : null;
-    if (!upd.info || upd.later === r.version) return;
+    if (manual && upd.info) upd.later = '';
+    if (!upd.info || upd.later === r.version) return r;
     renderUpdate({ title: 'Update available', sub: `OpenPrompt ${r.version} is ready to install.`, button: 'Update' });
     if (params.get('action') === 'update-now') installUpdate(); // dev: --action=update shows the card, update-now installs
+    return r;
   }
   async function installUpdate() {
     if (upd.busy || !upd.info) return;
@@ -1057,6 +1077,115 @@
     else translate(el.input.value.trim());
   });
 
+  // ------------------------------------------------------------------ settings
+  const setEl = {
+    dialog: $('settingsDialog'), tabs: [...document.querySelectorAll('#settingsDialog [role="tab"]')],
+    panels: [...document.querySelectorAll('#settingsDialog [data-panel]')],
+    controls: [...document.querySelectorAll('#settingsDialog [data-setting]')],
+    recentsCount: $('recentsCount'), clear: $('clearRecents'), confirm: $('clearConfirm'),
+    updateStatus: $('updateStatus'), checkNow: $('checkNow'),
+  };
+  // Detail, Mark missing info and Ask me questions first are the same values as the bar under the text box.
+  const PROMPT_KEYS = ['detail', 'markGaps', 'askFirst'];
+  const getSetting = (k) => (PROMPT_KEYS.includes(k) ? state[k] : state.settings[k]);
+  function setSetting(k, v) {
+    if (PROMPT_KEYS.includes(k)) {
+      state[k] = v;
+      syncControls();
+      invalidateAi();
+      update();
+    } else {
+      state.settings[k] = v;
+      applySettings(k);
+    }
+    renderSettings();
+    persist();
+  }
+  function applySettings(changed) {
+    const s = state.settings;
+    const root = document.documentElement.dataset;
+    root.accent = s.accent;
+    root.promptFont = s.promptFont;
+    root.motion = s.reduceMotion ? 'reduced' : 'full';
+    root.highlights = s.highlights ? 'on' : 'off';
+    root.typos = s.typos ? 'on' : 'off';
+    if (changed === 'theme') api.win.setTheme(s.theme);
+    if (changed === 'scale') api.win.setZoom(s.scale);
+  }
+  function renderSettings() {
+    for (const c of setEl.controls) {
+      const v = getSetting(c.dataset.setting);
+      const on = c.getAttribute('role') === 'switch' ? !!v : String(v) === c.dataset.value;
+      c.setAttribute('aria-checked', String(on));
+      if (c.getAttribute('role') === 'radio') c.tabIndex = on ? 0 : -1;
+    }
+    const n = state.history.length;
+    setEl.recentsCount.textContent = n ? `${n} saved prompt${n === 1 ? '' : 's'}` : 'No saved prompts';
+    setEl.clear.disabled = !n;
+  }
+  function showTab(name) {
+    setEl.tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+    setEl.panels.forEach((p) => { p.hidden = p.dataset.panel !== name; });
+  }
+  function openSettings(tab) {
+    closeMenus();
+    if (tab) showTab(tab);
+    setEl.confirm.hidden = true;
+    setEl.clear.hidden = false;
+    renderSettings();
+    if (!setEl.dialog.open) setEl.dialog.showModal();
+  }
+  for (const c of setEl.controls) {
+    c.addEventListener('click', () => {
+      const k = c.dataset.setting;
+      if (c.getAttribute('role') === 'switch') setSetting(k, !getSetting(k));
+      else setSetting(k, typeof SETTINGS[k] === 'number' ? Number(c.dataset.value) : c.dataset.value);
+    });
+  }
+  // Arrow keys move between the options of one group, like radio buttons.
+  document.querySelectorAll('#settingsDialog [role="radiogroup"]').forEach((group) => {
+    group.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const opts = [...group.querySelectorAll('[role="radio"]')];
+      const next = opts[(opts.indexOf(document.activeElement) + step + opts.length) % opts.length];
+      next.click();
+      next.focus();
+    });
+  });
+  setEl.tabs.forEach((t) => t.addEventListener('click', () => showTab(t.dataset.tab)));
+  document.querySelectorAll('[data-open-settings]').forEach((b) => b.addEventListener('click', () => openSettings()));
+  document.querySelector('[data-close-settings]').addEventListener('click', () => setEl.dialog.close());
+  setEl.dialog.addEventListener('click', (e) => { if (e.target === setEl.dialog) setEl.dialog.close(); }); // click outside
+  setEl.clear.addEventListener('click', () => { setEl.clear.hidden = true; setEl.confirm.hidden = false; $('clearNo').focus(); });
+  $('clearNo').addEventListener('click', () => { setEl.confirm.hidden = true; setEl.clear.hidden = false; setEl.clear.focus(); });
+  $('clearYes').addEventListener('click', () => {
+    state.history = [];
+    state.activeId = null;
+    renderHistory();
+    persistNow();
+    setEl.confirm.hidden = true;
+    setEl.clear.hidden = false;
+    renderSettings();
+  });
+  setEl.checkNow.addEventListener('click', async () => {
+    setEl.checkNow.disabled = true;
+    setEl.updateStatus.textContent = 'Checking…';
+    const r = await checkUpdate(true);
+    setEl.checkNow.disabled = false;
+    setEl.updateStatus.textContent = !r || r.busy ? 'An update is being installed.'
+      : r.error ? "Couldn't reach GitHub. Check the internet connection and try again."
+      : r.available ? `OpenPrompt ${r.version} is available. Click Update at the bottom left.`
+      : 'You have the newest version.';
+  });
+  $('aboutVersion').textContent = api.version ? `Version ${api.version}` : '';
+  // Donate me and GitHub page open in the browser. main.rs only knows these two addresses.
+  document.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
+    api.openLink(b.dataset.link).catch((e) => showAiError(String(e)));
+  }));
+  applySettings();
+
   // ------------------------------------------------------------------ keyboard
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && dropdowns.some((d) => d.isOpen())) { closeMenus(); return; }
@@ -1065,6 +1194,7 @@
     else if (e.key === 'Enter') { e.preventDefault(); copy(); }
     else if (e.key.toLowerCase() === 'n') { e.preventDefault(); newPrompt(); }
     else if (e.key.toLowerCase() === 'k') { e.preventDefault(); modelDD.open(); }
+    else if (e.key === ',') { e.preventDefault(); openSettings(); }
   });
 
   // ------------------------------------------------------------------ start
@@ -1098,8 +1228,8 @@
   if (moving) api.store.saveNow(snapshot()).then((ok) => { if (ok) localStorage.setItem(MOVED, '1'); });
   if (params.get('action') === 'reply') startReply(); // dev: open the Reply box (for screenshots)
   if (api.updates.autoCheck || /^update/.test(params.get('action') || '')) {
-    setTimeout(checkUpdate, 4000);
-    setInterval(checkUpdate, 12 * 3600 * 1000);
+    setTimeout(() => checkUpdate(false), 4000);
+    setInterval(() => checkUpdate(false), 12 * 3600 * 1000);
   }
   if (params.get('menu') === 'model') setTimeout(() => modelDD.open(), 200);
   if (params.get('menu') === 'version') setTimeout(() => versionDD.open(), 200);

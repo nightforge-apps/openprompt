@@ -71,6 +71,53 @@ fn win_destroy(window: WebviewWindow) {
     let _ = window.destroy();
 }
 
+/// Links the page may open in the browser, by name. Nothing else can be opened.
+const LINKS: [(&str, &str); 2] = [
+    ("donate", "https://www.kisa.ge/donate/zhg15pbjbz"),
+    ("github", "https://github.com/nightforge-apps/openprompt"),
+];
+
+#[tauri::command]
+fn open_link(which: String) -> Result<(), String> {
+    let url = LINKS.iter().find(|(k, _)| *k == which).map(|(_, u)| *u).ok_or("Unknown link.")?;
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", url])
+            .creation_flags(0x0800_0000) // CREATE_NO_WINDOW
+            .spawn()
+            .map_err(|e| format!("Couldn't open {url}: {e}"))?;
+    }
+    Ok(())
+}
+
+/// "light", "dark" or anything else for the Windows setting.
+fn theme_from(name: &str) -> Option<Theme> {
+    match name {
+        "light" => Some(Theme::Light),
+        "dark" => Some(Theme::Dark),
+        _ => None,
+    }
+}
+
+#[tauri::command]
+fn win_set_theme(window: WebviewWindow, theme: String) {
+    let _ = window.set_theme(theme_from(&theme));
+    let dark = window.theme().map(|t| t == Theme::Dark).unwrap_or(false);
+    let _ = window.set_background_color(Some(background(dark)));
+}
+
+/// Text size: the whole page is zoomed, like Ctrl+plus in a browser.
+fn clamp_zoom(scale: f64) -> f64 {
+    if scale.is_finite() { scale.clamp(0.8, 1.5) } else { 1.0 }
+}
+
+#[tauri::command]
+fn win_set_zoom(window: WebviewWindow, scale: f64) {
+    let _ = window.set_zoom(clamp_zoom(scale));
+}
+
 fn background(dark: bool) -> Color {
     if dark { Color(0x1F, 0x1E, 0x1C, 255) } else { Color(0xF8, 0xF7, 0xF4, 255) }
 }
@@ -99,6 +146,10 @@ fn main() {
         .collect::<Vec<_>>()
         .join("&");
     let boot = json!({ "data": store.read(), "persist": store.persist, "query": query, "test": test });
+    // The saved theme and text size are applied before the window shows, so it doesn't flash.
+    let saved = boot["data"]["settings"].clone();
+    let theme = args_theme().or_else(|| theme_from(saved["theme"].as_str().unwrap_or("")));
+    let zoom = clamp_zoom(saved["scale"].as_f64().unwrap_or(1.0));
 
     let mut builder = tauri::Builder::default();
     if !test {
@@ -133,12 +184,17 @@ fn main() {
             ai::ai_cancel,
             tunnel::tunnel_get,
             tunnel::tunnel_set,
+            open_link,
+            win_set_theme,
+            win_set_zoom,
             update::update_check,
             update::update_install,
         ])
         .setup(move |app| {
             app.manage(Tunnel::new(app.handle().clone(), tunnel::load_config()));
 
+            let mut boot = boot;
+            boot["version"] = json!(app.package_info().version.to_string());
             let script = format!("window.__OPENPROMPT_BOOT__ = {boot};");
             let mut win = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("OpenPrompt")
@@ -158,9 +214,8 @@ fn main() {
                     }
                     w.state::<Tunnel>().start();
                 });
-            match args_theme() {
-                Some(theme) => win = win.theme(Some(theme)),
-                None => {}
+            if theme.is_some() {
+                win = win.theme(theme);
             }
             if test {
                 let port = args_value("debug-port").unwrap_or_else(|| "9333".into());
@@ -177,6 +232,9 @@ fn main() {
                 win = win.center();
             }
             let window = win.build()?;
+            if zoom != 1.0 {
+                let _ = window.set_zoom(zoom);
+            }
             let dark = window.theme().map(|t| t == Theme::Dark).unwrap_or(false);
             let _ = window.set_background_color(Some(background(dark)));
             Ok(())

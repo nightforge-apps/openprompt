@@ -32,6 +32,10 @@ To remove it, go to Settings → Apps → Installed apps → OpenPrompt → Unin
 - **Missing info** shows up as `[fill in: …]` placeholders and one-click chips that add the line for you.
 - **Detail level:** Lean, Balanced or Thorough.
 - **Reply to an AI:** when Claude, ChatGPT or an agent answers with questions, click **Reply** and paste its whole message (or paste it in the main box and click **Reply to it**). OpenPrompt lists the questions it asked. Type your answers, by number if you like (`1 b 2 yes`), plus anything else (`also use warm colors`), and you get a clear reply that answers each question. "Option B", "the second one" and similar become the option's name, and unanswered questions are marked. Tick **Include its message** to take the conversation to a new chat or a different AI.
+- **Settings** (the gear at the bottom left, or Ctrl+,):
+  - **General:** detail level, missing-info placeholders, "ask me questions first", starting a new prompt after copying, saving Recents (or not) and clearing them.
+  - **Visual:** System, Light or Dark mode, an accent colour, text size (90–125%), the font of the finished prompt, reduced motion, and whether highlights and typo marks show while you type.
+  - **About:** the version, automatic update checks and **Check now**, the GitHub page, and **Donate me**.
 - **Recents**: every prompt you write is kept, with its model, version and any helper-AI result. They are saved in `.openprompt\state.json` in your home folder (with your settings), so they are the same however the app is opened.
 
 ## Optional: Helper AI (free, on your own computer)
@@ -64,6 +68,11 @@ Your text goes only to the server you enter. Without one, everything stays on th
 | Ctrl+Shift+Enter | Improve with the helper AI |
 | Ctrl+K | Choose the model |
 | Ctrl+N | New prompt |
+| Ctrl+, | Settings |
+
+## Support
+
+OpenPrompt is free. If you'd like to support it, you can donate on [Kisa](https://www.kisa.ge/donate/zhg15pbjbz); the **Donate me** button in the app opens the same page.
 
 ## Build it yourself
 
