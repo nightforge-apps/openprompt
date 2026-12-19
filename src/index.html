@@ -32,6 +32,7 @@
           <button type="button" id="updateNow" class="primary-btn">Update</button>
         </span>
       </div>
+      <div class="ai-card">
       <button id="aiStatus" class="ai-status" title="Helper AI: a free model on your own computer that polishes prompts and translates Georgian">
         <span class="dot" aria-hidden="true"></span>
         <span class="ai-status-text">
@@ -40,6 +41,11 @@
         </span>
         <svg class="trail-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5.5l4.5 4.5L8 14.5"/></svg>
       </button>
+      <div id="aiSwitch" class="seg ai-switch" role="radiogroup" aria-label="Which computer runs the helper AI" hidden>
+        <button type="button" role="radio" data-place="here" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4.5" width="12" height="8" rx="1.3"/><path d="M2.5 15.5h15"/></svg><span>This computer</span></button>
+        <button type="button" role="radio" data-place="other" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="9.5" rx="1.3"/><path d="M10 13v3.5M7 16.5h6"/></svg><span>Other computer</span></button>
+      </div>
+      </div>
       <div class="side-bottom">
         <button type="button" class="side-donate" data-link="donate" title="Support OpenPrompt (www.kisa.ge/donate/zhg15pbjbz)">
           <svg class="heart" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.2s-6.2-3.7-6.2-8.1A3.4 3.4 0 0 1 10 6.3a3.4 3.4 0 0 1 6.2 1.8c0 4.4-6.2 8.1-6.2 8.1z"/></svg>
@@ -156,6 +162,18 @@
     <form method="dialog" class="dialog-body" id="aiForm">
       <h2 id="aiDialogTitle">Helper AI</h2>
       <p class="dialog-lede" data-i18n="helperLede">OpenPrompt writes prompts instantly on its own. A helper AI is a free model running on your own computer, like Gemma in LM Studio or Ollama. It polishes prompts even further and translates Georgian. It is not the AI you write prompts for: you pick that in the <b>For</b> menu. Your text goes only to the server below.</p>
+      <div class="field">
+        <span>Which computer runs it</span>
+        <div id="aiPlace" class="seg ai-switch" role="radiogroup" aria-label="Which computer runs the helper AI">
+          <button type="button" role="radio" data-place="here" aria-checked="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="4.5" width="12" height="8" rx="1.3"/><path d="M2.5 15.5h15"/></svg><span>This computer</span></button>
+          <button type="button" role="radio" data-place="other" aria-checked="false"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3.5" width="14" height="9.5" rx="1.3"/><path d="M10 13v3.5M7 16.5h6"/></svg><span>Other computer</span></button>
+        </div>
+        <small class="field-note">Set up both, then switch between them at the bottom left or with Ctrl+Shift+H.</small>
+      </div>
+      <label class="field" data-for="other" hidden>
+        <span>Its name <small class="optional">shown on the switch</small></span>
+        <input id="aiName" type="text" maxlength="24" placeholder="Mac mini" spellcheck="false" autocomplete="off">
+      </label>
       <label class="field">
         <span>Server address</span>
         <span class="field-row">
@@ -172,13 +190,13 @@
         <select id="aiModel" disabled><option>Connect to a server first</option></select>
       </label>
       <p id="aiDialogStatus" class="dialog-status" role="status"></p>
-      <details class="help" id="aiGetOne">
+      <details class="help" id="aiGetOne" data-for="here">
         <summary>Don't have a local AI yet? It's free</summary>
         <p data-i18n="getLmStudio"><b>LM Studio</b> (easiest): install it from <code>lmstudio.ai</code>, search for <b>Gemma</b> and download a size that fits your computer (4B needs about 8 GB of memory, 12B about 16 GB). Open its Developer tab and start the server. Then leave the address above empty and press <b>Connect</b>.</p>
         <p data-i18n="getOllama"><b>Ollama:</b> install it from <code>ollama.com</code>, run <code>ollama pull gemma3</code>, then leave the address empty and press <b>Connect</b>.</p>
         <p>The model runs on your own computer, so it's free and your text stays with you. Without one, OpenPrompt still writes prompts with its own rules.</p>
       </details>
-      <details class="help tunnel" id="tunnelBox">
+      <details class="help tunnel" id="tunnelBox" data-for="other" hidden>
         <summary>The server only accepts its own computer (SSH tunnel)</summary>
         <p>For servers like LM Studio Bionic. OpenPrompt opens a private, encrypted tunnel to that computer and keeps it open while the app runs. That computer needs Remote Login (SSH) turned on.</p>
         <span class="field-row">
@@ -187,7 +205,7 @@
         </span>
         <p id="tunnelStatus" class="tunnel-status" role="status"></p>
       </details>
-      <details class="help">
+      <details class="help" data-for="other" hidden>
         <summary>Connecting to another computer, like a Mac mini</summary>
         <p data-i18n="otherOllama"><b>Ollama:</b> on that computer, run <code>launchctl setenv OLLAMA_HOST 0.0.0.0</code> (Mac) and restart Ollama. Its address is <code>http://&lt;its IP&gt;:11434</code>.</p>
         <p data-i18n="otherLmStudio"><b>LM Studio:</b> open the Developer tab and turn on Serve on Local Network. Its address is <code>http://&lt;its IP&gt;:1234</code>.</p>

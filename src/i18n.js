@@ -212,6 +212,18 @@
     'Off · free to set up': 'გამორთულია · უფასოდ ყენდება',
     'The helper AI returned an empty answer. Try again or pick another helper model.':
       'დამხმარე AI-მ ცარიელი პასუხი დააბრუნა. სცადე ხელახლა ან აირჩიე სხვა დამხმარე მოდელი.',
+    'This computer': 'ეს კომპიუტერი',
+    'Other computer': 'სხვა კომპიუტერი',
+    'Other': 'სხვა',
+    'Which computer runs it': 'რომელ კომპიუტერზე მუშაობს',
+    'Which computer runs the helper AI': 'რომელ კომპიუტერზე მუშაობს დამხმარე AI',
+    'Set up both, then switch between them at the bottom left or with Ctrl+Shift+H.': 'დააყენე ორივე და გადართე ქვემოთ მარცხნივ ან Ctrl+Shift+H-ით.',
+    'Run the helper AI on: {name} (Ctrl+Shift+H switches)': 'დამხმარე AI იმუშავებს აქ: {name} (გადართვა: Ctrl+Shift+H)',
+    'Open LM Studio or Ollama': 'გახსენი LM Studio ან Ollama',
+    'Its name': 'მისი სახელი',
+    'shown on the switch': 'გადამრთველზე გამოჩნდება',
+    'Leave empty to find it automatically': 'ცარიელს თუ დატოვებ, თვითონ იპოვის',
+    "Enter the other computer's address, or its SSH login below.": 'შეიყვანე სხვა კომპიუტერის მისამართი ან ქვემოთ მისი SSH ლოგინი.',
     'Server address': 'სერვერის მისამართი',
     'Connect': 'დაკავშირება',
     'API key': 'API გასაღები',
@@ -243,8 +255,8 @@
     'Looking on this computer…': 'ვეძებ ამ კომპიუტერზე…',
     'Found a server on this computer with 1 model.': 'ამ კომპიუტერზე ნაპოვნია სერვერი 1 მოდელით.',
     'Found a server on this computer with {n} models.': 'ამ კომპიუტერზე ნაპოვნია სერვერი {n} მოდელით.',
-    'No local AI found on this computer. Start one (see below), or enter the address of the computer that runs it.':
-      'ამ კომპიუტერზე ლოკალური AI ვერ მოიძებნა. ჩართე (იხილე ქვემოთ) ან შეიყვანე იმ კომპიუტერის მისამართი, სადაც ის მუშაობს.',
+    'No local AI found on this computer. Start one (see below) and press Connect.':
+      'ამ კომპიუტერზე ლოკალური AI ვერ მოიძებნა. ჩართე (იხილე ქვემოთ) და დააჭირე „დაკავშირებას“.',
     'Connecting…': 'უკავშირდება…',
     'Connected, but the server has no models loaded.': 'დაკავშირებულია, მაგრამ სერვერზე არცერთი მოდელი არ არის ჩატვირთული.',
 

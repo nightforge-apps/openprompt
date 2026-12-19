@@ -54,9 +54,11 @@ Other ways to run one:
 
 - **Ollama** on this computer is found automatically (`http://localhost:11434`).
 - **LM Studio:** turn on the server, address `http://localhost:1234`.
-- **LM Studio Bionic:** Settings → Local Model API → turn on Local API server (port 1235). It only accepts its own computer, so on another PC open Helper AI → *The server only accepts its own computer (SSH tunnel)*, enter `name@<its IP>` and the port, and turn on Remote Login on that computer. OpenPrompt opens the tunnel itself and reopens it if it drops. For no password prompts, give it a key (`~/.ssh/openprompt_ed25519`, used automatically) and limit that key on the other computer to the tunnel: `restrict,port-forwarding,permitopen="localhost:1235" ssh-ed25519 …`.
-- **Another computer at home, like a Mac mini:** on that computer run `launchctl setenv OLLAMA_HOST 0.0.0.0` and restart Ollama, then enter `http://<its IP>:11434`.
+- **LM Studio Bionic:** Settings → Local Model API → turn on Local API server (port 1235). It only accepts its own computer, so on another PC open Helper AI → **Other computer** → *The server only accepts its own computer (SSH tunnel)*, enter `name@<its IP>` and the port, and turn on Remote Login on that computer. OpenPrompt opens the tunnel itself and reopens it if it drops. For no password prompts, give it a key (`~/.ssh/openprompt_ed25519`, used automatically) and limit that key on the other computer to the tunnel: `restrict,port-forwarding,permitopen="localhost:1235" ssh-ed25519 …`.
+- **Another computer at home, like a Mac mini:** on that computer run `launchctl setenv OLLAMA_HOST 0.0.0.0` and restart Ollama, then pick **Other computer** in the Helper AI window and enter `http://<its IP>:11434`.
 - **BionicGPT, Open WebUI, LiteLLM** and other OpenAI-compatible servers: paste the full API address (ending in `/v1` or `/api`) and the API key it gives you.
+
+**Two computers?** Set up both in the Helper AI window: pick **This computer** or **Other computer** at the top, and give the other one a name, like Mac. A switch then appears under Helper AI at the bottom left, and Ctrl+Shift+H does the same. OpenPrompt keeps to the computer you pick: if it's off, it tells you instead of using the other one. Until you pick, it uses this computer when its server is running and the other one when it isn't.
 
 Your text goes only to the server you enter. Without one, everything stays on this computer.
 
@@ -66,6 +68,7 @@ Your text goes only to the server you enter. Without one, everything stays on th
 |---|---|
 | Ctrl+Enter | Copy the prompt |
 | Ctrl+Shift+Enter | Improve with the helper AI |
+| Ctrl+Shift+H | Switch the helper AI between your two computers |
 | Ctrl+K | Choose the model |
 | Ctrl+N | New prompt |
 | Ctrl+, | Settings |

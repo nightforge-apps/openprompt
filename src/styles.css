@@ -109,11 +109,20 @@ svg { flex: none; }
 .history-list:empty { flex: 0; }
 .history-list:not(:empty) + .side-empty { display: none; }
 
+.ai-card { margin-top: auto; border: 1px solid var(--line); background: var(--surface); border-radius: 11px; }
+.ai-card:hover { border-color: var(--line-2); }
 .ai-status {
-  display: flex; align-items: center; gap: 10px; width: 100%; margin-top: auto;
-  border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 9px 11px; text-align: left;
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  border: 0; background: none; border-radius: 11px; padding: 9px 11px; text-align: left;
 }
-.ai-status:hover { border-color: var(--line-2); }
+/* which computer runs the helper AI: this one or the other */
+.seg.ai-switch { display: flex; }
+.seg.ai-switch[hidden] { display: none; }
+.ai-card .ai-switch { margin: 0 6px 6px; }
+.seg.ai-switch button { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
+.seg.ai-switch button[data-place="here"] { flex-shrink: 0; } /* only the other computer's own name may be shortened */
+.ai-switch button span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ai-switch svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .ai-status .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); opacity: 0.6; }
 .ai-status.on .dot { background: var(--ok); opacity: 1; box-shadow: 0 0 0 3px rgba(47, 158, 98, 0.15); }
 .ai-status-text { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; font-size: 13px; font-weight: 500; }
@@ -124,7 +133,7 @@ svg { flex: none; }
   border: 1px solid var(--line); background: var(--surface); border-radius: 11px; padding: 10px 11px; font-size: 13px;
 }
 .update-card[hidden] { display: none; }
-.update-card:not([hidden]) + .ai-status { margin-top: 8px; }
+.update-card:not([hidden]) + .ai-card { margin-top: 8px; }
 .update-text { display: flex; flex-direction: column; line-height: 1.3; font-weight: 500; }
 .update-sub { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .update-card.err .update-sub { color: var(--warn); }
@@ -339,6 +348,8 @@ svg { flex: none; }
 .dialog-lede { margin: 0; color: var(--ink-2); font-size: 13.5px; }
 .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500; }
 .field-row { display: flex; gap: 8px; }
+.field[hidden], .help[hidden] { display: none; }
+.field-note { font-weight: 400; color: var(--ink-3); font-size: 12px; }
 .field input, .field select {
   flex: 1; height: 36px; border: 1px solid var(--line); background: var(--bg); border-radius: 10px; padding: 0 11px; font-weight: 400; outline: none; font-size: 13.5px;
 }

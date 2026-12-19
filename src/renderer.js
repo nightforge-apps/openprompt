@@ -14,7 +14,7 @@
     aiBtnLabel: $('aiBtnLabel'), aiError: $('aiError'), viewSeg: $('viewSeg'), stats: $('stats'),
     historyList: $('historyList'), aiStatus: $('aiStatus'), aiStatusSub: $('aiStatusSub'),
     markGaps: $('markGaps'), askFirst: $('askFirst'), translate: $('translate'),
-    dialog: $('aiDialog'), aiForm: $('aiForm'), aiUrl: $('aiUrl'), aiKey: $('aiKey'), aiModel: $('aiModel'), aiFind: $('aiFind'),
+    dialog: $('aiDialog'), aiForm: $('aiForm'), aiUrl: $('aiUrl'), aiKey: $('aiKey'), aiName: $('aiName'), aiPlace: $('aiPlace'), aiSwitch: $('aiSwitch'), aiModel: $('aiModel'), aiFind: $('aiFind'),
     replyBox: $('replyBox'), replyMessage: $('replyMessage'), replySummary: $('replySummary'), replyInclude: $('replyInclude'),
     replyEdit: $('replyEdit'), replyClose: $('replyClose'), replyBtn: $('replyBtn'),
     aiDialogStatus: $('aiDialogStatus'), tunnelBox: $('tunnelBox'), tunnelLogin: $('tunnelLogin'), tunnelPort: $('tunnelPort'), tunnelStatus: $('tunnelStatus'), aiDisconnect: $('aiDisconnect'), aiCancel: $('aiCancel'),
@@ -52,8 +52,16 @@
     history: Array.isArray(saved.history) ? saved.history : [],
     lastByGroup: saved.lastByGroup || {},
     versions: saved.versions || {}, // model id -> version id the person picked
-    // Only a server the user saved in settings is remembered; one found automatically is looked up again at each launch.
-    ai: { url: '', key: '', model: '', models: [], ...(saved.ai && (saved.ai.saved || saved.ai.off) ? saved.ai : {}), connected: false },
+    // The helper AI can run on this computer ('here') or on another one ('other', like a Mac mini). What the person
+    // saved for each: { url, key, model, name }. An empty url for 'here' means "find it at each launch".
+    places: { here: (saved.ai && saved.ai.here) || null, other: (saved.ai && saved.ai.other) || null },
+    // The connection in use. place: the computer the person picked ('' until they pick one: this computer first,
+    // then the other); active: the computer it is connected to.
+    ai: {
+      url: '', key: '', model: '', models: [], connected: false, busy: false, active: '',
+      place: saved.ai && ['here', 'other'].includes(saved.ai.place) ? saved.ai.place : '',
+      off: !!(saved.ai && saved.ai.off),
+    },
     activeId: null, // the Recents entry the text box is showing; edits update that entry
     // replying to an AI: { message: what it wrote, include: quote it in the prompt, editing: paste box open }
     reply: saved.reply && saved.reply.message ? { message: saved.reply.message, include: !!saved.reply.include, editing: false } : null,
@@ -85,7 +93,7 @@
     history: state.history.slice(0, HISTORY_MAX), activeId: state.activeId,
     lastByGroup: state.lastByGroup, versions: state.versions, draft: el.input.value,
     reply: state.reply ? { message: state.reply.message, include: !!state.reply.include } : null,
-    ai: state.ai.saved ? { url: state.ai.url, key: state.ai.key, model: state.ai.model, saved: true } : state.ai.off ? { off: true } : null,
+    ai: state.ai.off ? { off: true } : { place: state.ai.place, here: state.places.here, other: state.places.other },
     settings: state.settings,
   });
   // Typing saves at most a few times a second; Recents changes and closing the window save at once.
@@ -654,14 +662,35 @@
   }
   const shortModel = () => prettyModel(state.ai.model).split(' ')[0] || 'AI';
 
+  // ---- which computer runs it
+  const isLocalUrl = (u) => /^(https?:\/\/)?(localhost|127\.0\.0\.1|\[::1\])(?=[:/]|$)/i.test(u || '');
+  const tunnelUrl = () => (state.tunnel.config ? `http://localhost:${state.tunnel.config.port}` : '');
+  const hasOther = () => !!(state.tunnel.config || (state.places.other && state.places.other.url));
+  const otherName = () => (state.places.other && state.places.other.name) || '';
+  const currentPlace = () => state.ai.place || state.ai.active;
+
   function renderAiStatus() {
-    el.aiStatus.classList.toggle('on', state.ai.connected);
-    const t = state.tunnel;
-    const host = t.config ? t.config.login.split('@')[1] : '';
-    el.aiStatusSub.textContent = state.ai.connected ? tx('{model} · ready', { model: prettyModel(state.ai.model) })
-      : t.config && t.status === 'connecting' ? tx('Connecting to {host}…', { host })
-      : t.config && t.status === 'down' ? tx("Can't reach {host} · retrying", { host })
-      : state.ai.url && !state.ai.off ? tx("Can't reach it right now") : tx('Off · free to set up');
+    const { ai, tunnel: t } = state;
+    el.aiStatus.classList.toggle('on', ai.connected);
+    const both = hasOther() && !ai.off;
+    const place = currentPlace();
+    const host = otherName() || (t.config ? t.config.login.split('@')[1] : '');
+    const viaTunnel = t.config && place !== 'here';
+    el.aiStatusSub.textContent = ai.connected ? tx('{model} · ready', { model: prettyModel(ai.model) })
+      : ai.off ? tx('Off · free to set up')
+      : viaTunnel && t.status === 'connecting' ? tx('Connecting to {host}…', { host })
+      : viaTunnel && t.status === 'down' ? tx("Can't reach {host} · retrying", { host })
+      : ai.busy && (both || ai.place) ? tx('Connecting…')
+      : place === 'here' && !(state.places.here && state.places.here.url && !LOCAL_SERVERS.includes(state.places.here.url)) ? tx('Open LM Studio or Ollama')
+      : place ? tx("Can't reach it right now") : tx('Off · free to set up');
+    el.aiSwitch.hidden = !both;
+    for (const b of el.aiSwitch.querySelectorAll('[data-place]')) {
+      const other = b.dataset.place === 'other';
+      const name = other ? otherName() || tx('Other computer') : tx('This computer');
+      b.querySelector('span').textContent = other ? otherName() || tx('Other') : name;
+      b.setAttribute('aria-checked', String(b.dataset.place === place));
+      b.title = tx('Run the helper AI on: {name} (Ctrl+Shift+H switches)', { name });
+    }
   }
 
   function invalidateAi() {
@@ -769,7 +798,7 @@
         else {
           state.view = 'instant';
           if (msg.type === 'done') showAiError(tx('The helper AI returned an empty answer. Try again or pick another helper model.'));
-          else if (msg.type === 'error') showAiError(tMsg(msg.error));
+          else if (msg.type === 'error') { showAiError(tMsg(msg.error)); initAi(); } // is the server still there?
         }
       }
       renderResult();
@@ -786,7 +815,68 @@
   const chatModels = (list) => list.filter((id) => !/embed|whisper|tts|speech|voxtral|phonon|rerank/i.test(id));
   const preferred = (list) => list.find((x) => /gemma/i.test(x)) || list[0];
 
-  // settings dialog
+  // Looks for the helper AI on one of the two computers.
+  async function reach(place) {
+    const cfg = state.places[place] || {};
+    const url = place === 'other' ? tunnelUrl() || cfg.url : cfg.url;
+    if (place === 'other' && !url) return { ok: false };
+    const find = () => api.ai.detect(LOCAL_SERVERS.filter((u) => u !== tunnelUrl())); // the tunnel's end is the other computer
+    let r = url ? await api.ai.models(url, cfg.key || '') : await find();
+    if (!r.ok && url && place === 'here' && LOCAL_SERVERS.includes(url)) r = await find(); // Ollama yesterday, LM Studio today
+    const models = r.ok ? chatModels(r.models) : [];
+    if (!models.length) return { ok: false };
+    return { ok: true, url: r.url, key: cfg.key || '', models, model: models.includes(cfg.model) ? cfg.model : preferred(models) };
+  }
+
+  // Connects to the computer the person picked, and only that one. Until they pick: this computer, then the other.
+  let connectRun = 0;
+  async function initAi() {
+    const run = ++connectRun;
+    if (state.ai.off) { renderAiStatus(); return; }
+    state.ai.busy = true;
+    renderAiStatus();
+    let found = null;
+    for (const place of state.ai.place ? [state.ai.place] : ['here', 'other']) {
+      const r = await reach(place);
+      if (run !== connectRun) return; // switched again meanwhile
+      if (r.ok) { found = { ...r, place }; break; }
+    }
+    state.ai.busy = false;
+    state.ai.connected = !!found;
+    state.ai.active = found ? found.place : '';
+    if (found) Object.assign(state.ai, { url: found.url, key: found.key, model: found.model, models: found.models });
+    renderAiStatus();
+    renderResult();
+  }
+  const reconnect = () => initAi().then(() => { update(); scheduleTranslate(0); });
+
+  // The quick switch. Whatever the helper AI is busy with stops; a finished result stays.
+  function usePlace(place) {
+    if (place === state.ai.place && (state.ai.connected || state.ai.busy)) return;
+    const same = state.ai.connected && state.ai.active === place; // already in use, just not picked by hand yet
+    state.ai.place = place;
+    state.ai.off = false;
+    persist();
+    if (same) { renderAiStatus(); return; }
+    if (state.aiRun) invalidateAi();
+    if (state.translation && state.translation.status === 'running') { api.ai.cancel(state.translation.id); state.translation = null; }
+    state.ai.connected = false;
+    state.ai.active = '';
+    if (place === 'other' && state.tunnel.config && state.tunnel.status === 'down') api.tunnel.set(state.tunnel.config); // try again now
+    reconnect();
+  }
+  const switchPlace = () => { if (hasOther() && !state.ai.off) usePlace(currentPlace() === 'here' ? 'other' : 'here'); };
+  el.aiSwitch.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-place]');
+    if (b) usePlace(b.dataset.place);
+  });
+  // LM Studio opened after OpenPrompt: coming back to the window is enough.
+  window.addEventListener('focus', () => { if (!state.ai.connected && !state.ai.busy && !state.ai.off) reconnect(); });
+
+  // settings dialog: one set of fields, filled for the computer picked at the top
+  let dialogPlace = 'here';
+  let dialogRun = 0; // bumped when the fields change hands, so a late answer doesn't land in the other computer's fields
+  let drafts = {};
   let dialogModels = [];
   function fillModelSelect(models, selected) {
     dialogModels = models;
@@ -802,17 +892,48 @@
     el.aiDialogStatus.textContent = text;
     el.aiDialogStatus.className = 'dialog-status' + (kind ? ' ' + kind : '');
   }
+  function draftFor(place) {
+    const cfg = state.places[place] || {};
+    const on = state.ai.connected && state.ai.active === place;
+    return {
+      url: on ? state.ai.url : (place === 'other' && tunnelUrl()) || cfg.url || '',
+      key: cfg.key || '', name: cfg.name || '', model: on ? state.ai.model : cfg.model || '', models: on ? state.ai.models : [],
+    };
+  }
+  function fillDialog(place) {
+    dialogPlace = place;
+    dialogRun++;
+    const d = drafts[place];
+    const other = place === 'other';
+    for (const b of el.aiPlace.querySelectorAll('[data-place]')) b.setAttribute('aria-checked', String(b.dataset.place === place));
+    for (const part of el.aiForm.querySelectorAll('[data-for]')) part.hidden = part.dataset.for !== place;
+    el.aiUrl.value = d.url;
+    el.aiUrl.placeholder = other ? 'http://192.168.0.20:11434' : tx('Leave empty to find it automatically');
+    el.aiKey.value = d.key;
+    el.aiName.value = d.name;
+    el.aiFind.disabled = false;
+    fillModelSelect(d.models, d.model);
+    setDialogStatus(d.models.length ? plural(d.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.') : '', d.models.length ? 'ok' : '');
+    if (!d.models.length && (!other || (d.url && !tunnelChanged()))) connectFromDialog();
+  }
+  function showDialogPlace(place) {
+    if (place === dialogPlace) return;
+    drafts[dialogPlace] = { url: el.aiUrl.value.trim(), key: el.aiKey.value.trim(), name: el.aiName.value.trim(), model: dialogModels.length ? el.aiModel.value : '', models: dialogModels };
+    fillDialog(place);
+  }
+  el.aiPlace.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-place]');
+    if (b) showDialogPlace(b.dataset.place);
+  });
   function openAiDialog() {
-    el.aiUrl.value = state.ai.url || '';
-    el.aiKey.value = state.ai.key || '';
+    drafts = { here: draftFor('here'), other: draftFor('other') };
     const tc = state.tunnel.config;
     el.tunnelLogin.value = tc ? tc.login : '';
     el.tunnelPort.value = tc ? String(tc.port) : '';
-    el.tunnelBox.open = !!tc;
+    el.tunnelBox.open = !!tc && state.tunnel.status !== 'up';
     renderTunnelStatus();
-    fillModelSelect(state.ai.connected ? state.ai.models : [], state.ai.model);
-    setDialogStatus(state.ai.connected ? plural(state.ai.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.') : '', state.ai.connected ? 'ok' : '');
     el.dialog.showModal();
+    fillDialog(currentPlace() || 'here');
     el.aiUrl.focus();
   }
   // ---- SSH tunnel (opened and kept alive by the main process)
@@ -859,61 +980,78 @@
     state.tunnel = msg;
     tunnelWaiters.slice().forEach((fn) => fn(msg));
     renderTunnelStatus();
-    const url = state.ai.url || '';
-    const viaTunnel = msg.config && /\/\/(localhost|127\.0\.0\.1):/.test(url) && url.endsWith(`:${msg.config.port}`);
-    if (msg.status === 'up' && !state.ai.connected && !state.ai.off) initAi().then(() => { update(); scheduleTranslate(0); });
-    else if (msg.status === 'down' && state.ai.connected && viaTunnel) { state.ai.connected = false; invalidateAi(); update(); }
+    if (msg.status === 'up' && !state.ai.connected && !state.ai.off && state.ai.place !== 'here') reconnect();
+    else if (msg.status === 'down' && state.ai.connected && state.ai.active === 'other' && state.ai.url === tunnelUrl()) { state.ai.connected = false; invalidateAi(); update(); }
     renderAiStatus();
   });
 
   async function connectFromDialog() {
-    if (!(await applyTunnel())) return;
+    const run = ++dialogRun;
+    const place = dialogPlace;
+    const stale = () => run !== dialogRun || !el.dialog.open;
+    if (place === 'other' && !(await applyTunnel())) return;
+    if (stale()) return;
     const url = el.aiUrl.value.trim();
-    if (!url) {
-      setDialogStatus(tx('Looking on this computer…'));
-      const found = await api.ai.detect(LOCAL_SERVERS);
-      if (found.ok) {
-        el.aiUrl.value = found.url;
-        found.models = chatModels(found.models);
-        fillModelSelect(found.models, preferred(found.models));
-        setDialogStatus(plural(found.models.length, 'Found a server on this computer with 1 model.', 'Found a server on this computer with {n} models.'), 'ok');
-      } else {
-        fillModelSelect([], '');
-        setDialogStatus(tx('No local AI found on this computer. Start one (see below), or enter the address of the computer that runs it.'), 'err');
-        $('aiGetOne').open = true;
-      }
+    if (!url && place === 'other') {
+      fillModelSelect([], '');
+      setDialogStatus(tx("Enter the other computer's address, or its SSH login below."), 'err');
       return;
     }
-    setDialogStatus(tx('Connecting…'));
+    setDialogStatus(url ? tx('Connecting…') : tx('Looking on this computer…'));
     el.aiFind.disabled = true;
-    const r = await api.ai.models(url, el.aiKey.value.trim());
+    const r = url ? await api.ai.models(url, el.aiKey.value.trim()) : await api.ai.detect(LOCAL_SERVERS.filter((u) => u !== tunnelUrl()));
+    if (stale()) return;
     el.aiFind.disabled = false;
     if (r.ok) r.models = chatModels(r.models);
     if (r.ok && r.models.length) {
       el.aiUrl.value = r.url;
-      const pick = r.models.includes(state.ai.model) ? state.ai.model : preferred(r.models);
-      fillModelSelect(r.models, pick);
-      setDialogStatus(plural(r.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.'), 'ok');
-    } else {
-      fillModelSelect([], '');
-      setDialogStatus(r.ok ? tx('Connected, but the server has no models loaded.') : tMsg(r.error), 'err');
+      const wanted = drafts[place].model;
+      fillModelSelect(r.models, r.models.includes(wanted) ? wanted : preferred(r.models));
+      setDialogStatus(url ? plural(r.models.length, 'Connected. 1 model available.', 'Connected. {n} models available.')
+        : plural(r.models.length, 'Found a server on this computer with 1 model.', 'Found a server on this computer with {n} models.'), 'ok');
+      return;
     }
+    fillModelSelect([], '');
+    if (url) { setDialogStatus(r.ok ? tx('Connected, but the server has no models loaded.') : tMsg(r.error), 'err'); return; }
+    setDialogStatus(tx('No local AI found on this computer. Start one (see below) and press Connect.'), 'err');
+    $('aiGetOne').open = true;
   }
   el.aiFind.addEventListener('click', connectFromDialog);
   el.aiUrl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); connectFromDialog(); } });
   el.aiForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    if (!dialogModels.length || tunnelChanged()) { connectFromDialog(); return; }
-    state.ai = { url: el.aiUrl.value.trim(), key: el.aiKey.value.trim(), model: el.aiModel.value, models: dialogModels, connected: true, saved: true };
+    const url = el.aiUrl.value.trim();
+    const viaTunnel = dialogPlace === 'other' && !!el.tunnelLogin.value.trim();
+    if (dialogPlace === 'other' && !url && !viaTunnel && hasOther()) { forgetOther(); el.dialog.close(); return; }
+    if (!dialogModels.length || (dialogPlace === 'other' && tunnelChanged())) { connectFromDialog(); return; }
+    // An address of another computer typed under "This computer" is saved as the other one.
+    const place = dialogPlace === 'here' && !isLocalUrl(url) && !state.tunnel.config ? 'other' : dialogPlace;
+    const key = el.aiKey.value.trim();
+    const model = el.aiModel.value;
+    state.places[place] = { url: viaTunnel ? '' : url, key, model, ...(place === 'other' ? { name: el.aiName.value.trim().slice(0, 24) } : {}) };
+    connectRun++; // a search still running must not replace this
+    state.ai = { url, key, model, models: dialogModels, connected: true, busy: false, place, active: place, off: false };
     persist();
     renderAiStatus();
     update();
     scheduleTranslate(0);
     el.dialog.close();
   });
+  // Both fields emptied and saved: the other computer is removed, and so is the switch.
+  function forgetOther() {
+    api.tunnel.set(null);
+    state.tunnel = { config: null, status: 'off', detail: '' };
+    state.places.other = null;
+    state.ai.place = '';
+    if (state.ai.active === 'other') { state.ai.connected = false; state.ai.active = ''; invalidateAi(); }
+    persist();
+    reconnect();
+  }
   el.aiCancel.addEventListener('click', () => el.dialog.close());
   el.aiDisconnect.addEventListener('click', () => {
-    state.ai = { url: '', key: '', model: '', models: [], connected: false, off: true };
+    connectRun++;
+    state.ai = { url: '', key: '', model: '', models: [], connected: false, busy: false, place: '', active: '', off: true };
+    state.places = { here: null, other: null };
     api.tunnel.set(null);
     invalidateAi();
     state.translation = null;
@@ -924,25 +1062,15 @@
   });
   el.aiStatus.addEventListener('click', openAiDialog);
 
-  async function initAi() {
-    if (state.ai.off) { renderAiStatus(); return; }
-    if (state.ai.url) {
-      const r = await api.ai.models(state.ai.url, state.ai.key);
-      if (r.ok) r.models = chatModels(r.models);
-      if (r.ok && r.models.length) {
-        state.ai.models = r.models;
-        if (!r.models.includes(state.ai.model)) state.ai.model = preferred(r.models);
-        state.ai.connected = true;
-      }
-    } else {
-      const found = await api.ai.detect(LOCAL_SERVERS);
-      if (found.ok) {
-        const models = chatModels(found.models);
-        if (models.length) state.ai = { url: found.url, key: '', model: preferred(models), models, connected: true };
-      }
-    }
-    renderAiStatus();
-    renderResult();
+  // Up to 2.3.0 a single server was saved. It becomes the saved server of the computer it is on.
+  function adoptOldServer() {
+    const old = saved.ai;
+    if (!old || !old.saved || !old.url) return;
+    const viaTunnel = old.url === tunnelUrl();
+    const place = isLocalUrl(old.url) && !viaTunnel ? 'here' : 'other';
+    state.places[place] = { url: viaTunnel ? '' : old.url, key: old.key || '', model: old.model || '' };
+    state.ai.place = place;
+    persist();
   }
 
   // ------------------------------------------------------------------ updates
@@ -1217,6 +1345,7 @@
     if (e.key === 'Escape' && dropdowns.some((d) => d.isOpen())) { closeMenus(); return; }
     if (!e.ctrlKey) return;
     if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); runAi(); }
+    else if (e.shiftKey && e.code === 'KeyH') { e.preventDefault(); if (!el.dialog.open) switchPlace(); }
     else if (e.key === 'Enter') { e.preventDefault(); copy(); }
     else if (e.key.toLowerCase() === 'n') { e.preventDefault(); newPrompt(); }
     else if (e.key.toLowerCase() === 'k') { e.preventDefault(); modelDD.open(); }
@@ -1249,8 +1378,7 @@
   renderAiStatus();
   update();
   el.input.focus();
-  api.tunnel.get().then((t) => { state.tunnel = t; renderAiStatus(); });
-  initAi().then(() => { update(); scheduleTranslate(0); if (params.get('action') === 'ai') runAi(); });
+  api.tunnel.get().then((t) => { state.tunnel = t; adoptOldServer(); return initAi(); }).then(() => { update(); scheduleTranslate(0); if (params.get('action') === 'ai') runAi(); });
   if (moving) api.store.saveNow(snapshot()).then((ok) => { if (ok) localStorage.setItem(MOVED, '1'); });
   if (params.get('action') === 'reply') startReply(); // dev: open the Reply box (for screenshots)
   if (api.updates.autoCheck || /^update/.test(params.get('action') || '')) {
