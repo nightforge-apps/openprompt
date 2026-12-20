@@ -72,8 +72,7 @@ fn win_destroy(window: WebviewWindow) {
 }
 
 /// Links the page may open in the browser, by name. Nothing else can be opened.
-const LINKS: [(&str, &str); 2] = [
-    ("donate", "https://www.kisa.ge/donate/zhg15pbjbz"),
+const LINKS: [(&str, &str); 1] = [
     ("github", "https://github.com/nightforge-apps/openprompt"),
 ];
 

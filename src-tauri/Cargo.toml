@@ -1,6 +1,6 @@
 [package]
 name = "openprompt"
-version = "2.4.0"
+version = "2.4.1"
 description = "Turn rough, human-written requests into clear prompts for AI models. Works offline."
 edition = "2021"
 publish = false

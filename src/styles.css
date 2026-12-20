@@ -491,20 +491,14 @@ svg { flex: none; }
 :root[data-typos="off"] .mirror .m-typo, :root[data-typos="off"] .mirror .m-filler { text-decoration: none; }
 :root[data-motion="reduced"] *, :root[data-motion="reduced"] *::before, :root[data-motion="reduced"] *::after { transition: none !important; animation: none !important; }
 
-/* sidebar bottom: Donate me and Settings, like Undertone and Mkhedari */
-.side-bottom { display: flex; gap: 6px; margin-top: 8px; }
-.side-donate {
+/* sidebar bottom: Settings */
+.side-bottom { display: flex; margin-top: 8px; }
+.side-settings {
   flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 32px;
   border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font-size: 12.5px; font-weight: 500;
 }
-.side-donate:hover { background: var(--hover); }
-.heart { width: 15px; height: 15px; fill: #EF5B8A; stroke: none; flex: none; transition: transform 0.2s; }
-.side-donate:hover .heart { transform: scale(1.1); }
-.side-tool {
-  flex: none; display: grid; place-items: center; width: 32px; height: 32px;
-  border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-2);
-}
-.side-tool:hover { background: var(--hover); color: var(--ink); }
+.side-settings:hover { background: var(--hover); }
+.side-settings .fluent { color: var(--ink-2); }
 .fluent { font: 15px/1 "Segoe Fluent Icons", "Segoe MDL2 Assets"; }
 .ghost-btn:disabled { opacity: 0.45; pointer-events: none; }
 .topbar-tool { display: none; place-items: center; width: 46px; height: 100%; border: 0; background: none; color: var(--ink-2); }
@@ -557,7 +551,7 @@ svg { flex: none; }
 .swatch[data-value="amber"] { --sw: var(--acc-amber); }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--raised), 0 0 0 4px var(--sw); }
 
-.switch:focus-visible, .seg button:focus-visible, .swatch:focus-visible, .side-donate:focus-visible, .side-tool:focus-visible {
+.switch:focus-visible, .seg button:focus-visible, .swatch:focus-visible, .side-settings:focus-visible {
   outline: 2px solid var(--focus); outline-offset: 2px;
 }
 
@@ -572,7 +566,6 @@ svg { flex: none; }
 .about-name small { font-size: 12.5px; font-weight: 400; color: var(--ink-3); }
 .about-text { max-width: 60ch; }
 .about-actions { display: flex; gap: 8px; }
-.ghost-btn .heart { fill: #EF5B8A; }
 .blend-screen { mix-blend-mode: screen; }
 .blend-overlay { mix-blend-mode: overlay; }
 

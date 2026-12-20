@@ -1333,7 +1333,7 @@
     showVersion();
     el.aiError.hidden = true;
   }
-  // Donate me and GitHub page open in the browser. main.rs only knows these two addresses.
+  // GitHub page opens in the browser. main.rs only knows that address.
   document.querySelectorAll('[data-link]').forEach((b) => b.addEventListener('click', () => {
     api.openLink(b.dataset.link).catch((e) => showAiError(tMsg(String(e))));
   }));

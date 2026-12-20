@@ -19,8 +19,6 @@
       'დამხმარე AI: უფასო მოდელი შენს კომპიუტერზე, რომელიც პრომპტებს ხვეწს და ქართულს თარგმნის',
     'Helper AI': 'დამხმარე AI',
     'Off': 'გამორთულია',
-    'Support OpenPrompt (www.kisa.ge/donate/zhg15pbjbz)': 'OpenPrompt-ის მხარდაჭერა (www.kisa.ge/donate/zhg15pbjbz)',
-    'Donate me': 'მხარდაჭერა',
     'Settings (Ctrl+,)': 'პარამეტრები (Ctrl+,)',
     'Settings': 'პარამეტრები',
     'Minimize': 'ჩაკეცვა',
